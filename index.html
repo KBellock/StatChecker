@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NBA Field Goal Checker</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>NBA Field Goal Checker</h1>
+    <p class="sub">Pick a game from the last 7 days, then enter which made field goal to check (e.g. 12 for the 12th basket).</p>
+  </header>
+
+  <main>
+    <!-- Step 1: game list -->
+    <section id="games-view">
+      <div class="toolbar">
+        <input id="team-filter" type="search" placeholder="Filter by team (e.g. WAS, Hornets)" autocomplete="off">
+        <form id="link-form" class="link-form">
+          <input id="link-input" type="text" placeholder="…or paste an nba.com game link / game ID" autocomplete="off">
+          <button type="submit">Open</button>
+        </form>
+      </div>
+      <div id="games-status" class="status">Loading games…</div>
+      <div id="games-list"></div>
+    </section>
+
+    <!-- Step 2: selected game -->
+    <section id="game-view" hidden>
+      <button id="back-btn" class="link-btn">&larr; All games</button>
+      <div id="game-header" class="game-header"></div>
+
+      <form id="fg-form" class="fg-form">
+        <label>
+          Made field goal #
+          <input id="fg-input" type="number" min="1" step="1" inputmode="numeric" required autofocus>
+        </label>
+        <label>
+          Count for
+          <select id="scope-select"></select>
+        </label>
+        <button type="submit">Check</button>
+        <button type="button" id="refresh-btn" class="secondary" title="Reload play-by-play (for live games)">Refresh</button>
+      </form>
+
+      <div id="game-status" class="status"></div>
+      <div id="result"></div>
+
+      <details id="all-fg" open>
+        <summary>All made field goals</summary>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Qtr</th><th>Clock</th><th>Team</th><th>Type</th><th>Player</th><th>Play</th><th>Score</th></tr>
+            </thead>
+            <tbody id="fg-rows"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer>Data: NBA.com public play-by-play feed. Unofficial tool. Always confirm on nba.com for anything critical.</footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

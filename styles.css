@@ -1,0 +1,110 @@
+:root {
+  --bg: #f5f6f8;
+  --card: #ffffff;
+  --text: #1b1f24;
+  --muted: #5f6b7a;
+  --border: #dde2e8;
+  --accent: #1d428a;
+  --two: #2f7d4f;
+  --three: #b3541e;
+  --hl: #fff4c2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171c;
+    --card: #1d2128;
+    --text: #e8ebef;
+    --muted: #9aa5b3;
+    --border: #2f3540;
+    --accent: #7aa2f7;
+    --two: #5cc48a;
+    --three: #f0935a;
+    --hl: #3d3520;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.4;
+}
+.topbar { padding: 20px 20px 8px; max-width: 1000px; margin: 0 auto; }
+.topbar h1 { margin: 0 0 4px; font-size: 1.5rem; }
+.sub { margin: 0; color: var(--muted); }
+main { max-width: 1000px; margin: 0 auto; padding: 12px 20px 40px; }
+footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 0 20px 24px; }
+
+input, select, button {
+  font: inherit;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+}
+button {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+  cursor: pointer;
+  font-weight: 600;
+}
+button.secondary { background: transparent; color: var(--accent); }
+.link-btn { background: none; border: none; color: var(--accent); padding: 0; margin-bottom: 12px; font-weight: 600; }
+
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+#team-filter { flex: 1 1 220px; }
+.link-form { display: flex; gap: 6px; flex: 2 1 320px; }
+.link-form input { flex: 1; }
+
+.status { color: var(--muted); margin: 8px 0; }
+.status.error { color: #c0392b; }
+
+.date-group h2 { font-size: 1rem; margin: 18px 0 8px; color: var(--muted); font-weight: 600; }
+.game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.game-card {
+  text-align: left;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-weight: normal;
+}
+.game-card:hover { border-color: var(--accent); }
+.game-card .row { display: flex; justify-content: space-between; }
+.game-card .team { font-weight: 600; }
+.game-card .meta { color: var(--muted); font-size: .85rem; margin-top: 4px; }
+
+.game-header { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; }
+.game-header .title { font-size: 1.25rem; font-weight: 700; }
+.game-header .meta { color: var(--muted); font-size: .9rem; }
+.game-header a { color: var(--accent); }
+
+.fg-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 8px; }
+.fg-form label { display: flex; flex-direction: column; font-size: .85rem; color: var(--muted); gap: 4px; }
+#fg-input { width: 120px; font-size: 1.2rem; }
+
+.result-card { background: var(--card); border: 2px solid var(--border); border-radius: 12px; padding: 16px; margin: 10px 0 18px; }
+.result-card.two { border-color: var(--two); }
+.result-card.three { border-color: var(--three); }
+.result-card .big { font-size: 2rem; font-weight: 800; }
+.result-card.two .big { color: var(--two); }
+.result-card.three .big { color: var(--three); }
+.result-card .label { color: var(--muted); }
+.result-card dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 12px 0 0; }
+.result-card dt { color: var(--muted); }
+.result-card dd { margin: 0; }
+
+details summary { cursor: pointer; font-weight: 600; margin: 8px 0; }
+.table-wrap { overflow: auto; max-height: 460px; position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+td.play { white-space: normal; min-width: 240px; }
+th { position: sticky; top: 0; background: var(--card); }
+tr.hl td { background: var(--hl); }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .8rem; font-weight: 700; color: #fff; }
+.pill.two { background: var(--two); }
+.pill.three { background: var(--three); }

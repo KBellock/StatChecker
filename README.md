@@ -29,6 +29,9 @@ threes, steals, blocks, turnovers, fouls, combos (P+R, P+A, R+A, P+R+A, S+B), do
 shooting percentages and leaders, for the full game (box score) or any quarter/half (play-by-play). Players who
 didn't play are listed as void.
 
+Finished games link the NBA's official game book (PDF) in the header and the player-props notes. Its address is built
+from the game date and the NBA team codes: `https://statsdmz.nba.com/pdfs/YYYYMMDD/YYYYMMDD_AWAYHOME_book.pdf`.
+
 Checked against the box scores of 33 games: per-quarter player points, made threes, field goals and free throws add
 up exactly to the official totals; rebounds, assists, steals, blocks and turnovers match for 99% of players.
 

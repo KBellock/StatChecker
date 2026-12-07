@@ -8,6 +8,17 @@ const LINK_SEARCH_DAYS = 45; // how far back to look for a pasted nba.com link's
 // nba.com team codes that differ from ESPN's
 const NBA_TO_ESPN = { WAS: 'WSH', NYK: 'NY', GSW: 'GS', NOP: 'NO', SAS: 'SA', UTA: 'UTAH' };
 
+const ESPN_TO_NBA = Object.fromEntries(Object.entries(NBA_TO_ESPN).map(([nba, espn]) => [espn, nba]));
+
+// The NBA's official game book (PDF), e.g. https://statsdmz.nba.com/pdfs/20261206/20261206_PHXHOU_book.pdf
+// (game date in US Eastern time, then NBA team codes away + home). Posted after the game.
+function gameBookUrl(g) {
+  if (!g?.date || !g.away || !g.home) return null;
+  const d = g.date.replaceAll('-', '');
+  const code = t => ESPN_TO_NBA[t.tricode] || t.tricode;
+  return `https://statsdmz.nba.com/pdfs/${d}/${d}_${code(g.away)}${code(g.home)}_book.pdf`;
+}
+
 const $ = id => document.getElementById(id);
 
 const state = {
@@ -184,7 +195,10 @@ function renderGameHeader() {
   $('game-header').innerHTML = `
     <div class="title">${esc(g.away.name)} @ ${esc(g.home.name)} ${score ? '&nbsp; ' + esc(score) : ''}</div>
     <div class="meta">${g.date ? esc(prettyDate(g.date)) + ' · ' : ''}${esc(g.statusText || '')}
-      · <a href="https://www.espn.com/nba/playbyplay/_/gameId/${esc(g.id)}" target="_blank" rel="noopener">ESPN play-by-play</a></div>`;
+      · <a href="https://www.espn.com/nba/playbyplay/_/gameId/${esc(g.id)}" target="_blank" rel="noopener">ESPN play-by-play</a>
+      · ${g.state === 'post'
+        ? `<a href="${esc(gameBookUrl(g))}" target="_blank" rel="noopener">Official game book (PDF)</a>`
+        : '<span class="dim">Official game book posted after the game</span>'}</div>`;
 }
 
 function renderScopeOptions() {
@@ -396,8 +410,9 @@ function renderMarkets(firstLoad) {
   if (firstLoad || !$('props-period')) {
     pel.innerHTML = `
       <h2>Player props</h2>
-      <p class="dim">Full-game numbers are ESPN's box score (props settle on the box score); quarter and half numbers are added up
-        from the play-by-play. 4th quarter and 2nd half player props exclude overtime.</p>
+      <p class="dim">Full-game numbers are ESPN's box score; quarter and half numbers are added up from the play-by-play.
+        4th quarter and 2nd half player props exclude overtime. Props settle on the official stats: for close lines check the
+        ${state.game?.state === 'post' ? `<a href="${esc(gameBookUrl(state.game))}" target="_blank" rel="noopener">official game book</a>` : 'official game book (posted after the game)'}.</p>
       <div class="toolbar">
         <label class="inline">Team <select id="props-team"><option value="">Both teams</option>
           <option>${esc(m.away.abbr)}</option><option>${esc(m.home.abbr)}</option></select></label>

@@ -1,18 +1,19 @@
-// Settles NBA team markets and player props from ESPN game data, following the sportsbook's basketball house rules
-// (pasted by the user). Works in the browser (window.NBAMarkets) and in Node (module.exports) for testing.
+// Settles basketball team markets and player props from ESPN game data, following the sportsbook's basketball house
+// rules (pasted by the user). Handles NBA (4 x 12-minute quarters) and men's college (2 x 20-minute halves). Works in the browser (window.NBAMarkets) and in Node (module.exports) for testing.
 (function (root) {
   const sum = a => a.reduce((x, y) => x + y, 0);
-  const qLabel = n => (n <= 4 ? `Q${n}` : (n === 5 ? 'OT' : `${n - 4}OT`));
+  // Period names: Q1-Q4 for quarters, 1H/2H for halves, then OT, 2OT, ...
+  const periodLabel = (n, reg = 4) => (n <= reg ? (reg === 2 ? `${n}H` : `Q${n}`) : (n === reg + 1 ? 'OT' : `${n - reg}OT`));
   const num = v => (v == null || v === '' || v === '--' ? 0 : Number(String(v).split('-')[0]));
-  const FT = /free throw/i;
+  const FT = /free ?throw/i;   // NBA: "Free Throw - 1 of 2"; college: "MadeFreeThrow"
 
-  // Minutes elapsed in the game at a play: 12-minute quarters, 5-minute overtimes.
-  function elapsed(period, clock) {
+  // Minutes elapsed in the game at a play: regulation periods of `pm` minutes (12 NBA, 20 college), 5-minute overtimes.
+  function elapsed(period, clock, reg = 4, pm = 12) {
     // ESPN shows "4:32", or just seconds ("39.5") in the last minute of a period.
     const c = String(clock || '0');
     const left = c.includes(':') ? Number(c.split(':')[0]) + Number(c.split(':')[1]) / 60 : Number(c) / 60;
-    const len = period <= 4 ? 12 : 5;
-    const before = period <= 4 ? (period - 1) * 12 : 48 + (period - 5) * 5;
+    const len = period <= reg ? pm : 5;
+    const before = period <= reg ? (period - 1) * pm : reg * pm + (period - reg - 1) * 5;
     return before + (len - left);
   }
 
@@ -22,7 +23,10 @@
     return tied.length > 1 ? `Tie: ${tied.join(' & ')} (${best}) – dead heat` : `${tied[0]} (${best})`;
   }
 
-  function compute(data) {
+  function compute(data, opts = {}) {
+    const REG = opts.regPeriods || 4, PM = opts.periodMinutes || 12, HALF = REG / 2;
+    const quartersGame = REG === 4;
+    const qLabel = n => periodLabel(n, REG);
     const comp = data.header.competitions[0];
     const side = ha => {
       const c = comp.competitors.find(x => x.homeAway === ha);
@@ -32,17 +36,18 @@
     const byId = { [away.id]: away, [home.id]: home };
     const other = t => (t === away ? home : away);
     const completed = !!comp.status?.type?.completed;
-    const nPeriods = Math.max(away.lines.length, home.lines.length, 4);
+    const nPeriods = Math.max(away.lines.length, home.lines.length, REG);
     const range = (t, a, b) => sum(t.lines.slice(a, b));
     const q = (t, i) => t.lines[i] ?? 0;
 
     // ---------- team markets ----------
     const periods = [
-      ...[0, 1, 2, 3].map(i => ({ key: `Q${i + 1}`, label: `Q${i + 1}`, a: q(away, i), h: q(home, i) })),
-      ...(nPeriods > 4 ? [{ key: 'OT', label: nPeriods > 5 ? `Overtime (${nPeriods - 4})` : 'Overtime', a: range(away, 4), h: range(home, 4), ot: true }] : []),
-      { key: 'H1', label: '1st Half', a: range(away, 0, 2), h: range(home, 0, 2) },
-      { key: 'H2', label: '2nd Half (incl. OT)', a: range(away, 2), h: range(home, 2) },
-      { key: 'REG', label: 'Regulation', a: range(away, 0, 4), h: range(home, 0, 4) },
+      ...(quartersGame ? [0, 1, 2, 3].map(i => ({ key: `Q${i + 1}`, label: `Q${i + 1}`, a: q(away, i), h: q(home, i) })) : []),
+      ...(nPeriods > REG ? [{ key: 'OT', label: nPeriods > REG + 1 ? `Overtime (${nPeriods - REG})` : 'Overtime', a: range(away, REG), h: range(home, REG), ot: true }] : []),
+      { key: 'H1', label: '1st Half', a: range(away, 0, HALF), h: range(home, 0, HALF) },
+      ...(!quartersGame && nPeriods > REG ? [{ key: 'H2R', label: '2nd Half (no OT)', a: range(away, HALF, REG), h: range(home, HALF, REG) }] : []),
+      { key: 'H2', label: '2nd Half (incl. OT)', a: range(away, HALF), h: range(home, HALF) },
+      { key: 'REG', label: 'Regulation', a: range(away, 0, REG), h: range(home, 0, REG) },
       { key: 'GAME', label: 'Full game (incl. OT)', a: away.score, h: home.score },
     ];
     for (const p of periods) {
@@ -56,24 +61,30 @@
     const g = P.GAME, reg = P.REG;
     rows.game.push(['Moneyline (2-way)', g.winner === 'Tie' ? 'Push (tie)' : g.winner, 'Includes OT.']);
     rows.game.push(['Moneyline (3-way) / regulation result', reg.winner, 'End of regulation; OT not counted.']);
-    rows.game.push(['Overtime played', nPeriods > 4 ? `Yes (${nPeriods - 4})` : 'No', `Regulation ended ${away.abbr} ${reg.a} – ${home.abbr} ${reg.h}.`]);
+    rows.game.push(['Overtime played', nPeriods > REG ? `Yes (${nPeriods - REG})` : 'No', `Regulation ended ${away.abbr} ${reg.a} – ${home.abbr} ${reg.h}.`]);
     rows.game.push(['Winning margin', g.winner === 'Tie' ? 'Tie' : `${g.winner} by ${g.margin}`, 'Includes OT.']);
     rows.game.push(['Winning margin (with tie option)', reg.winner === 'Tie' ? 'Tie (0)' : `${reg.winner} by ${reg.margin}`, 'Regulation only when a tie option is offered.']);
     rows.game.push(['Correct score', `${away.abbr} ${g.a} – ${home.abbr} ${g.h}`, 'Includes OT.']);
     rows.game.push(['Total points', String(g.total), `Includes OT. Regulation total ${reg.total}.`]);
     rows.game.push(['Double result (HT / FT)', `${P.H1.winner} / ${g.winner}`, 'Full time includes OT.']);
-    const halves = [['1st Half', P.H1.total], ['2nd Half', range(away, 2, 4) + range(home, 2, 4)]];
+    const halves = [['1st Half', P.H1.total], ['2nd Half', range(away, HALF, REG) + range(home, HALF, REG)]];
     rows.game.push(['Highest scoring half', topOf(halves, 'max'), `Regulation only (${halves.map(h => `${h[0]} ${h[1]}`).join(', ')}).`]);
     rows.game.push(['Lowest scoring half', topOf(halves, 'min'), 'Regulation only.']);
-    const quarters = [0, 1, 2, 3].map(i => [`Q${i + 1}`, q(away, i) + q(home, i)]);
-    rows.game.push(['Highest scoring quarter', topOf(quarters, 'max'), `Regulation only (${quarters.map(x => `${x[0]} ${x[1]}`).join(', ')}).`]);
-    rows.game.push(['Lowest scoring quarter', topOf(quarters, 'min'), 'Regulation only.']);
-    const afterQ3 = { a: range(away, 0, 3), h: range(home, 0, 3) };
-    const trailing = afterQ3.a < afterQ3.h ? away : afterQ3.h < afterQ3.a ? home : null;
-    rows.game.push(['4th quarter comeback', trailing && g.winner === trailing.abbr ? `Yes (${trailing.abbr})` : 'No',
-      `After Q3: ${away.abbr} ${afterQ3.a} – ${home.abbr} ${afterQ3.h}. Yes only if the team trailing after Q3 wins (incl. OT).`]);
-    const qcs = [1, 2, 3, 4].map(n => `Q${n} ${range(away, 0, n)}–${range(home, 0, n)}`).join(' · ');
-    rows.game.push(['Quarter correct score', qcs, `Game score (${away.abbr}–${home.abbr}) at the end of each quarter; OT not counted.`]);
+    if (quartersGame) {
+      const quarters = [0, 1, 2, 3].map(i => [`Q${i + 1}`, q(away, i) + q(home, i)]);
+      rows.game.push(['Highest scoring quarter', topOf(quarters, 'max'), `Regulation only (${quarters.map(x => `${x[0]} ${x[1]}`).join(', ')}).`]);
+      rows.game.push(['Lowest scoring quarter', topOf(quarters, 'min'), 'Regulation only.']);
+    }
+    // Comeback: the team trailing going into the last regulation period wins (after Q3 in the NBA, at half-time in college).
+    const before = { a: range(away, 0, REG - 1), h: range(home, 0, REG - 1) };
+    const trailing = before.a < before.h ? away : before.h < before.a ? home : null;
+    const lastName = quartersGame ? '4th quarter comeback' : 'Comeback after trailing at half-time';
+    const beforeName = quartersGame ? 'After Q3' : 'At half-time';
+    rows.game.push([lastName, trailing && g.winner === trailing.abbr ? `Yes (${trailing.abbr})` : 'No',
+      `${beforeName}: ${away.abbr} ${before.a} – ${home.abbr} ${before.h}. Yes only if the team trailing then wins (incl. OT).`]);
+    const qcs = Array.from({ length: REG }, (_, i) => `${qLabel(i + 1)} ${range(away, 0, i + 1)}–${range(home, 0, i + 1)}`).join(' · ');
+    rows.game.push([quartersGame ? 'Quarter correct score' : 'Score at the end of each half', qcs,
+      `Game score (${away.abbr}–${home.abbr}) at the end of each ${quartersGame ? 'quarter' : 'half'}; OT not counted.`]);
 
     // ---------- plays ----------
     const plays = [...(data.plays || [])].sort((a, b) => Number(a.sequenceNumber) - Number(b.sequenceNumber));
@@ -100,9 +111,12 @@
 
     // Race to X / team time to reach, and the team that scores the Xth point.
     const RACE_PERIODS = {
-      GAME: { label: 'Game (incl. OT)', from: 1, to: 99 }, H1: { label: '1st Half', from: 1, to: 2 },
-      H2: { label: '2nd Half (incl. OT)', from: 3, to: 99 }, Q1: { label: '1st Quarter', from: 1, to: 1 },
-      Q2: { label: '2nd Quarter', from: 2, to: 2 }, Q3: { label: '3rd Quarter', from: 3, to: 3 }, Q4: { label: '4th Quarter', from: 4, to: 4 },
+      GAME: { label: 'Game (incl. OT)', from: 1, to: 99 }, H1: { label: '1st Half', from: 1, to: HALF },
+      H2: { label: '2nd Half (incl. OT)', from: HALF + 1, to: 99 },
+      ...(quartersGame ? {
+        Q1: { label: '1st Quarter', from: 1, to: 1 }, Q2: { label: '2nd Quarter', from: 2, to: 2 },
+        Q3: { label: '3rd Quarter', from: 3, to: 3 }, Q4: { label: '4th Quarter', from: 4, to: 4 },
+      } : {}),
     };
     function race(x, key = 'GAME') {
       const per = RACE_PERIODS[key];
@@ -113,7 +127,7 @@
         if (n < per.from || n > per.to) continue;
         for (const [t, k] of [[away, 'awayScore'], [home, 'homeScore']]) {
           const pts = Number(p[k]) - (t === away ? base.a : base.h);
-          if (pts >= x && !reached[t.abbr]) reached[t.abbr] = { when: when(p), min: elapsed(n, p.clock?.displayValue) };
+          if (pts >= x && !reached[t.abbr]) reached[t.abbr] = { when: when(p), min: elapsed(n, p.clock?.displayValue, REG, PM) };
         }
       }
       const order = Object.entries(reached).sort((a, b) => a[1].min - b[1].min);
@@ -155,7 +169,7 @@
       const n = p.period?.number || 1, type = p.type?.text || '', text = p.text || '';
       const ids = (p.participants || []).map(x => x.athlete?.id);
       if (p.shootingPlay) {
-        const isFT = FT.test(type), three = Number(p.pointsAttempted) === 3 || Number(p.scoreValue) === 3;
+        const isFT = FT.test(type) || FT.test(text), three = Number(p.pointsAttempted) === 3 || Number(p.scoreValue) === 3;
         if (isFT) { add(ids[0], n, 'fta'); if (p.scoringPlay) { add(ids[0], n, 'ftm'); add(ids[0], n, 'pts', 1); } }
         else {
           add(ids[0], n, 'fga'); if (three) add(ids[0], n, 'tpa');
@@ -169,6 +183,9 @@
           } else if (/ blocks /i.test(text) && ids[1]) add(ids[1], n, 'blk');
         }
       }
+      // College play-by-play logs steals and blocks as their own plays ("X Steal.", "X Block.").
+      if (type === 'Steal' && ids[0]) add(ids[0], n, 'stl');
+      if (type === 'Block Shot' && ids[0]) add(ids[0], n, 'blk');
       if (/Rebound/i.test(type) && ids[0] && box[ids[0]]) { add(ids[0], n, 'reb'); firsts.reb ??= { id: ids[0], p }; }
       if (/turnover/i.test(type) || /turnover/i.test(text)) {
         if (ids[0]) add(ids[0], n, 'to');
@@ -177,11 +194,13 @@
     }
 
     const PROP_PERIODS = [
-      { key: 'GAME', label: 'Full game', from: 1, to: 99 }, { key: 'H1', label: '1st Half', from: 1, to: 2 },
-      { key: 'H2', label: '2nd Half (no OT)', from: 3, to: 4 }, { key: 'Q1', label: '1st Quarter', from: 1, to: 1 },
-      { key: 'Q2', label: '2nd Quarter', from: 2, to: 2 }, { key: 'Q3', label: '3rd Quarter', from: 3, to: 3 },
-      { key: 'Q4', label: '4th Quarter (no OT)', from: 4, to: 4 },
-      ...(nPeriods > 4 ? [{ key: 'OT', label: 'Overtime', from: 5, to: 99 }] : []),
+      { key: 'GAME', label: 'Full game', from: 1, to: 99 }, { key: 'H1', label: '1st Half', from: 1, to: HALF },
+      { key: 'H2', label: '2nd Half (no OT)', from: HALF + 1, to: REG },
+      ...(quartersGame ? [
+        { key: 'Q1', label: '1st Quarter', from: 1, to: 1 }, { key: 'Q2', label: '2nd Quarter', from: 2, to: 2 },
+        { key: 'Q3', label: '3rd Quarter', from: 3, to: 3 }, { key: 'Q4', label: '4th Quarter (no OT)', from: 4, to: 4 },
+      ] : []),
+      ...(nPeriods > REG ? [{ key: 'OT', label: 'Overtime', from: REG + 1, to: 99 }] : []),
     ];
     function players(periodKey = 'GAME') {
       const per = PROP_PERIODS.find(p => p.key === periodKey) || PROP_PERIODS[0];

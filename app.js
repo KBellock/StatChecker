@@ -1,8 +1,19 @@
 // NBA Field Goal Checker
-// Uses ESPN's public NBA feed, which (unlike nba.com's) allows browser access from other websites.
+// Uses ESPN's public feeds, which (unlike nba.com's) allow browser access from other websites.
+// Shared by the NBA and NCAA basketball pages: each page can set window.HOOPS; the defaults are the NBA page's.
+const HOOPS = Object.assign({
+  api: 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba',
+  espnPath: 'nba',              // espn.com/<path>/playbyplay/_/gameId/…
+  scoreboardParams: '',         // e.g. '&groups=50&limit=500' for all Division I college games
+  daysBack: 14,                 // game list: today and this many days before
+  regPeriods: 4,                // 4 quarters (NBA) or 2 halves (men's college)
+  periodMinutes: 12,            // length of a regulation period
+  nbaLinks: true,               // accept nba.com game links and link the NBA's official game book
+  linkExample: 'https://www.nba.com/game/phx-vs-hou-0022601205',
+}, window.HOOPS || {});
 
-const API = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
-const DAYS_BACK = 14;       // game list: today and the 14 days before
+const API = HOOPS.api;
+const DAYS_BACK = HOOPS.daysBack;
 const LINK_SEARCH_DAYS = 45; // how far back to look for a pasted nba.com link's game
 
 // nba.com team codes that differ from ESPN's
@@ -13,7 +24,7 @@ const ESPN_TO_NBA = Object.fromEntries(Object.entries(NBA_TO_ESPN).map(([nba, es
 // The NBA's official game book (PDF), e.g. https://statsdmz.nba.com/pdfs/20261206/20261206_PHXHOU_book.pdf
 // (game date in US Eastern time, then NBA team codes away + home). Posted after the game.
 function gameBookUrl(g) {
-  if (!g?.date || !g.away || !g.home) return null;
+  if (!HOOPS.nbaLinks || !g?.date || !g.away || !g.home) return null;
   const d = g.date.replaceAll('-', '');
   const code = t => ESPN_TO_NBA[t.tricode] || t.tricode;
   return `https://statsdmz.nba.com/pdfs/${d}/${d}_${code(g.away)}${code(g.home)}_book.pdf`;
@@ -43,7 +54,9 @@ function ordinal(n) {
 }
 
 function periodText(p) {
-  return p <= 4 ? `Q${p}` : (p === 5 ? 'OT' : `${p - 4}OT`);
+  const reg = HOOPS.regPeriods;
+  if (p <= reg) return reg === 2 ? `${p === 1 ? '1st' : '2nd'} Half` : `Q${p}`;
+  return p === reg + 1 ? 'OT' : `${p - reg}OT`;
 }
 
 function prettyDate(ymd) {
@@ -98,7 +111,7 @@ async function gamesOnDays(daysAgoFrom, daysAgoTo) {
     dates.push(etDateString(new Date(Date.now() - i * 864e5)).replaceAll('-', ''));
   }
   const days = await Promise.all(dates.map(d =>
-    getJson(`${API}/scoreboard?dates=${d}`).then(r => r.events || [], () => [])));
+    getJson(`${API}/scoreboard?dates=${d}${HOOPS.scoreboardParams}`).then(r => r.events || [], () => [])));
   return days.flat().map(gameFromEvent);
 }
 
@@ -151,8 +164,8 @@ async function resolveLink(text) {
   const espn = /gameId[/=](\d+)/.exec(text) || /^\s*(\d{9})\s*$/.exec(text);
   if (espn) return { id: espn[1] };
 
-  const nba = /game\/([a-z]{2,4})-vs-([a-z]{2,4})-(\d{10})/i.exec(text);
-  if (!nba) return { error: "Couldn't read that link. Paste a link like https://www.nba.com/game/phx-vs-hou-0022601205" };
+  const nba = HOOPS.nbaLinks && /game\/([a-z]{2,4})-vs-([a-z]{2,4})-(\d{10})/i.exec(text);
+  if (!nba) return { error: `Couldn't read that link. Paste a link like ${HOOPS.linkExample}` };
   const codes = [nba[1], nba[2]].map(c => NBA_TO_ESPN[c.toUpperCase()] || c.toUpperCase());
   const isMatch = g => codes.includes(g.away.tricode) && codes.includes(g.home.tricode);
 
@@ -195,10 +208,10 @@ function renderGameHeader() {
   $('game-header').innerHTML = `
     <div class="title">${esc(g.away.name)} @ ${esc(g.home.name)} ${score ? '&nbsp; ' + esc(score) : ''}</div>
     <div class="meta">${g.date ? esc(prettyDate(g.date)) + ' · ' : ''}${esc(g.statusText || '')}
-      · <a href="https://www.espn.com/nba/playbyplay/_/gameId/${esc(g.id)}" target="_blank" rel="noopener">ESPN play-by-play</a>
-      · ${g.state === 'post'
+      · <a href="https://www.espn.com/${HOOPS.espnPath}/playbyplay/_/gameId/${esc(g.id)}" target="_blank" rel="noopener">ESPN play-by-play</a>
+      ${!HOOPS.nbaLinks ? '' : `· ${g.state === 'post'
         ? `<a href="${esc(gameBookUrl(g))}" target="_blank" rel="noopener">Official game book (PDF)</a>`
-        : '<span class="dim">Official game book posted after the game</span>'}</div>`;
+        : '<span class="dim">Official game book posted after the game</span>'}`}</div>`;
 }
 
 function renderScopeOptions() {
@@ -240,7 +253,7 @@ async function loadPlayByPlay(gameId, firstLoad = false) {
 
     const plays = [...(data.plays || [])].sort((a, b) => Number(a.sequenceNumber) - Number(b.sequenceNumber));
     state.made = plays
-      .filter(p => p.shootingPlay && p.scoringPlay && !/free throw/i.test(p.type?.text || ''))
+      .filter(p => p.shootingPlay && p.scoringPlay && !/free ?throw/i.test(`${p.type?.text || ''} ${p.text || ''}`))
       .map(p => ({
         period: p.period?.number,
         clock: p.clock?.displayValue,
@@ -266,7 +279,7 @@ async function loadPlayByPlay(gameId, firstLoad = false) {
       : state.game.state === 'pre' ? `This game hasn't started yet (${state.game.statusText}).` : 'No made field goals yet.');
     renderTable();
     try {
-      state.mk = window.NBAMarkets ? window.NBAMarkets.compute(data) : null;
+      state.mk = window.NBAMarkets ? window.NBAMarkets.compute(data, { regPeriods: HOOPS.regPeriods, periodMinutes: HOOPS.periodMinutes }) : null;
     } catch (err) {
       console.error(err);
       state.mk = null;
@@ -377,7 +390,7 @@ function renderMarkets(firstLoad) {
     <h3>Score by period <span class="dim">(moneyline, spread, totals and team totals for any period)</span></h3>
     <table class="mkt-table num"><thead><tr><th></th><th>${esc(m.away.abbr)}</th><th>${esc(m.home.abbr)}</th><th>Total</th><th>Result</th></tr></thead>
       <tbody>${per}</tbody></table>
-    <p class="dim small">Quarters (including the 4th) and the 1st half exclude overtime; the 2nd half and full game include it.</p>
+    <p class="dim small">${HOOPS.regPeriods === 4 ? 'Quarters (including the 4th) and the 1st half exclude overtime' : 'The 1st half and regulation exclude overtime'}; the 2nd half and full game include it.</p>
     ${list('Game result', m.rows.game)}
     ${list('Scoring', m.rows.scoring)}
     <h3>Race to X points</h3>
@@ -411,8 +424,9 @@ function renderMarkets(firstLoad) {
     pel.innerHTML = `
       <h2>Player props</h2>
       <p class="dim">Full-game numbers are ESPN's box score; quarter and half numbers are added up from the play-by-play.
-        4th quarter and 2nd half player props exclude overtime. Props settle on the official stats: for close lines check the
-        ${state.game?.state === 'post' ? `<a href="${esc(gameBookUrl(state.game))}" target="_blank" rel="noopener">official game book</a>` : 'official game book (posted after the game)'}.</p>
+        ${HOOPS.regPeriods === 4 ? '4th quarter and 2nd half' : '2nd half'} player props exclude overtime.
+        ${!HOOPS.nbaLinks ? '' : `Props settle on the official stats: for close lines check the
+        ${state.game?.state === 'post' ? `<a href="${esc(gameBookUrl(state.game))}" target="_blank" rel="noopener">official game book</a>` : 'official game book (posted after the game)'}.`}</p>
       <div class="toolbar">
         <label class="inline">Team <select id="props-team"><option value="">Both teams</option>
           <option>${esc(m.away.abbr)}</option><option>${esc(m.home.abbr)}</option></select></label>

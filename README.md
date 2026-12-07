@@ -1,10 +1,11 @@
-# StatChecker (NBA field goals · NFL and NCAA football drives)
+# StatChecker (NBA · NFL · NCAA Football · NCAA Basketball)
 
-Three pages, linked from the nav bar at the top:
+Four pages, linked from the nav bar at the top:
 
 - `index.html`: **NBA Field Goal Checker**
 - `nfl.html`: **NFL Drive Results**
 - `ncaaf.html`: **NCAA Football Drive Results**
+- `ncaab.html`: **NCAA Basketball** (men's Division I)
 
 ## NBA Field Goal Checker
 
@@ -133,6 +134,18 @@ started by hand from the Actions tab ("Update NFL game book links" → Run workf
 
 and commit `data/nfl-gamebooks.json`. Games not in the file link to their nfl.com game page instead, where the game
 book is posted after the game.
+
+## NCAA Basketball
+
+Works like the NBA page (field goal checker, market results, player props) for men's Division I games from the last
+7 days. It shares `app.js` and `nba-markets.js` with the NBA page; `ncaab.html` sets `window.HOOPS` for college:
+ESPN's men's college basketball feed, two 20-minute halves, all Division I games (`groups=50`). With halves instead of
+quarters, quarter markets are replaced by their half equivalents (score at the end of each half, comeback after
+trailing at half-time); the 2nd half includes OT for team markets and excludes it for player props.
+
+Checked against the box scores of 29 games: per-half player points, rebounds, threes, steals, blocks, turnovers,
+field goals and free throws add up exactly to the official totals; assists match for 96% of players (ESPN's
+play-by-play occasionally misses an assist that the box score credits).
 
 ## Hosting on GitHub Pages
 

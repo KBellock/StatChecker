@@ -215,9 +215,9 @@ function renderProps(first) {
   const keep = r => !team || r.team === team;
   const pl = m.players(period).filter(keep).filter(p => p.played || !game);
   const rows = pl.map(p => `<tr><th>${esc(p.name)} <span class="dim">${esc(p.team)}</span></th>
-    <td><strong>${p.g}</strong></td><td>${p.a}</td><td><strong>${p.pts}</strong></td><td>${p.sog}</td><td>${p.ppg}</td><td>${p.ppp}</td><td>${p.blk}</td><td>${p.hits}</td>
+    <td><strong>${p.g}</strong></td><td>${p.a}</td><td><strong>${p.pts}</strong></td><td><strong>${p.sog}</strong></td><td>${p.miss}</td><td>${p.blkd}</td><td>${p.att}</td><td>${p.ppg}</td><td>${p.ppp}</td><td>${p.blk}</td><td>${p.hits}</td>
     ${game ? `<td>${esc(p.toi)}</td><td>${esc(p.pm)}</td><td>${p.pim}</td><td>${p.allThree ? '<strong>Yes</strong>' : DASH}</td>` : ''}</tr>`).join('');
-  const head = ['Player', 'G', 'A', 'PTS', 'SOG', 'PPG', 'PPP', 'BLK', 'Hits', ...(game ? ['TOI', '+/-', 'PIM', 'Goal in all 3 periods'] : [])];
+  const head = ['Player', 'G', 'A', 'PTS', 'Shots on goal', 'Missed', 'Blocked', 'Shot attempts', 'PPG', 'PPP', 'Blocks made', 'Hits', ...(game ? ['TOI', '+/-', 'PIM', 'Goal in all 3 periods'] : [])];
   const inPer = s => game || (period === 'OT' ? s.period >= 4 : `P${s.period}` === period);
   const sc = m.scorers.filter(inPer);
   const anytime = {};
@@ -227,7 +227,9 @@ function renderProps(first) {
     <td>${!g.starter ? '<span class="dim">Void (didn\'t start)</span>' : !g.fullGame ? '<span class="dim">Void (didn\'t play the whole game)</span>' : g.ga === 0 ? '<strong>Yes</strong>' : 'No'}</td></tr>`).join('');
   $('props-body').innerHTML = `
     <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="dim small">PTS = goals + assists. PPG/PPP = power play goals/points. ${game ? 'Players with no ice time are left out (props void).' : 'Players who did nothing counted here in the period are left out.'}</p>
+    <p class="dim small">PTS = goals + assists. <strong>Shots on goal</strong> are only shots that were saved or scored (this is what
+      "shots" and "shots on goal" props settle on); Missed and Blocked are attempts that missed the net or were blocked by an opponent, and
+      Shot attempts adds all three. Blocks made = opponents' shots this player blocked. PPG/PPP = power play goals/points. ${game ? 'Players with no ice time are left out (props void).' : 'Players who did nothing counted here in the period are left out.'}</p>
     <h3>Goalscorers ${game ? '' : `<span class="dim">(${esc(m.propPeriods.find(p => p.key === period).label)})</span>`}</h3>
     ${sc.length ? `<table class="mkt-table"><tbody>
       <tr><th>First goalscorer</th><td><strong>${esc(sc[0].name)}</strong> <span class="dim">${esc(sc[0].team)}, ${esc(sc[0].when)}</span></td></tr>

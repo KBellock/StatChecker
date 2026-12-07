@@ -141,7 +141,8 @@
     }
 
     // Per-period counting stats from the play-by-play (shootouts excluded).
-    const blank = () => ({ g: 0, a: 0, sog: 0, blk: 0, ppg: 0, ppp: 0, hits: 0 });
+    // sog = shots on goal (saved or scored); miss = missed the net; blkd = own attempts blocked by an opponent.
+    const blank = () => ({ g: 0, a: 0, sog: 0, miss: 0, blkd: 0, blk: 0, ppg: 0, ppp: 0, hits: 0 });
     const byPer = {};
     const add = (id, n, k) => { if (id && box[id]) ((byPer[id] ??= {})[n] ??= blank())[k]++; };
     for (const p of plays) {
@@ -152,10 +153,11 @@
         const sc = role(p, 'scorer')[0]; add(sc, n, 'g'); add(sc, n, 'sog'); if (pp) { add(sc, n, 'ppg'); add(sc, n, 'ppp'); }
         for (const a of role(p, 'assister')) { add(a, n, 'a'); if (pp) add(a, n, 'ppp'); }
       } else if (type === 'Shot') add(role(p, 'shooter')[0], n, 'sog');
+      else if (type === 'Missed') add(role(p, 'shooter')[0], n, 'miss');
       else if (type === 'Blocked') {
         // A shot that hits a teammate is logged as "blocked" too, but only opponents get credit for a blocked shot.
         const sh = role(p, 'shooter')[0], bl = role(p, 'defender')[0];
-        if (bl && box[bl] && box[sh]?.team !== box[bl].team) add(bl, n, 'blk');
+        if (bl && box[bl] && box[sh]?.team !== box[bl].team) { add(bl, n, 'blk'); add(sh, n, 'blkd'); }
       }
       else if (type === 'Hit') add(role(p, 'hit-credited')[0], n, 'hits');
     }
@@ -179,14 +181,15 @@
         if (pr.key === 'GAME') {
           const st = b.st;
           // Power-play goals/points aren't in ESPN's box score; they come from the play-by-play (goal strength).
-          s = { g: num(st.goals), a: num(st.assists), sog: num(st.shotsTotal), blk: num(st.blockedShots), hits: num(st.hits),
+          // ESPN's "S" (shotsTotal) is shots on goal: it matches NHL.com's official SOG; "SM" is missed shots.
+          s = { g: num(st.goals), a: num(st.assists), sog: num(st.shotsTotal), miss: num(st.shotsMissed), blkd: sp.blkd, blk: num(st.blockedShots), hits: num(st.hits),
             ppg: sp.ppg, ppp: sp.ppp, toi: st.timeOnIce, pm: st.plusMinus, pim: num(st.penaltyMinutes) };
         } else {
           if (!Object.values(sp).some(Boolean)) continue;
           s = sp;
         }
         const periodsScored = [1, 2, 3].filter(n => (byPer[b.id]?.[n]?.g || 0) > 0).length;
-        out.push({ ...s, pts: s.g + s.a, id: b.id, name: b.name, team: b.team, played: b.played, allThree: periodsScored === 3 });
+        out.push({ ...s, att: s.sog + s.miss + s.blkd, pts: s.g + s.a, id: b.id, name: b.name, team: b.team, played: b.played, allThree: periodsScored === 3 });
       }
       return out.sort((a, b) => b.pts - a.pts || b.sog - a.sog || a.name.localeCompare(b.name));
     }

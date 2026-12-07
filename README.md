@@ -194,12 +194,15 @@ feed like the other tabs (`nhl.js`, `nhl-markets.js`). Pasted nhl.com gamecenter
 teams. Market results follow the sportsbook's ice hockey house rules: full-game markets include OT and one goal for a
 shootout winner; period markets, correct score, 3-way/60-minute, both teams to score, race to X and Nth goal are
 regulation only by default; shootout goals don't count for goalscorer or player markets; 3rd period props exclude OT.
-Player props: goals, assists, points, shots on goal, power play goals/points, blocked shots, hits (full game from the
+Player props: goals, assists, points, shots on goal (kept separate from missed and blocked attempts and total shot attempts), power play goals/points, blocks made, hits (full game from the
 box score, periods from the play-by-play), goalscorers, goalies (saves, shutout), leaders.
 
 Each finished game links the NHL's official game reports (Game Summary, Event Summary, Play-by-Play, Rosters) and its
 NHL.com game page. Those need NHL.com's game number, which ESPN doesn't have, so `scripts/fetch-nhl-games.mjs` collects
 them from NHL.com's daily schedule into `data/nhl-games.json` (run by the same GitHub Action as the NFL game books).
+
+ESPN's skater "S" column is shots on goal: compared with NHL.com's official box scores for 20 games (720 player-games),
+ESPN's shots on goal, missed shots, blocked attempts, goals and power play goals all matched exactly.
 
 Checked against the box scores of 104 games (incl. 9 OT and 7 shootout games): per-period player goals, assists,
 shots on goal, blocked shots and hits add up exactly to the official totals.

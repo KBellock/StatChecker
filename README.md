@@ -170,6 +170,13 @@ hit/HR/single/double/triple/error/stolen base, no-hitters. Player props from the
 (IP, outs, K, H, R, ER, BB excluding HBP, pitches, decision), starters' 1st inning, first hit/HR/RBI/run, first
 plate appearance, first strikeout by a starter, grand slams, cycles, saves.
 
+**Plate appearance lookup** (bottom of each game): pick a batter and a plate appearance (1st, 2nd, 3rd …) to see the
+inning, pitcher, result and every pitch, with plate-appearance markets settled: exact result, hit, reach base, in-play
+out, strikeout, walk, pitch count (automatic balls/strikes not counted), first pitch and RBI. Intentional walks void all
+but "Walk"; a plate appearance cut short when the inning ends (runner caught stealing/picked off) isn't numbered and is
+void. Selections are kept in the page address (`#game=…&pa=<batter>-<n>`) so they can be shared. Plate appearance
+numbering matches the official box score for all 779 player-games tested.
+
 Checked on 34 games (incl. 12 extra-inning games and the World Series): play-by-play hits, home runs, RBIs, walks,
 strikeouts, stolen bases and runs match the official box score for all 779 player-games; errors are found in every
 game that had one.

@@ -77,6 +77,8 @@ async function openGame(pk, push = true) {
   await loadGame(pk);
 }
 async function loadGame(pk) {
+  const pa = /(\d+)-(\w+)/.exec(new URLSearchParams(location.hash.slice(1)).get('pa') || '');
+  state.paSel = pa ? { batter: Number(pa[1]), n: pa[2] } : null;
   setStatus($('game-status'), 'Loading game…');
   try {
     const feed = await getJson(`${API}/v1.1/game/${encodeURIComponent(pk)}/feed/live`);
@@ -187,7 +189,76 @@ function renderProps() {
     <p class="dim small">Runs allowed include unearned runs. Walks allowed exclude hit-by-pitch and include intentional walks. A starter needs 5 innings for a win.</p>
     <h3>Starting pitchers: 1st inning</h3>
     <table class="mkt-table num props"><thead><tr><th>Starter</th><th>Batters faced</th><th>Strikeouts</th><th>1+ strikeout in the 1st</th><th>Perfect start (3 batters)</th><th>Struck out the side</th></tr></thead><tbody>${fi}</tbody></table>
-    ${list('Player firsts and specials', m.playerFirsts)}`;
+    ${list('Player firsts and specials', m.playerFirsts)}
+    <h3 id="pa-lookup">Plate appearance lookup</h3>
+    <p class="dim small">Pick a batter and a plate appearance to see its result and settle plate-appearance markets (hit, reach base,
+      in-play out, strikeout, walk, exact result, pitch count, first pitch).</p>
+    <div class="toolbar">
+      <label class="inline">Batter <select id="pa-batter"></select></label>
+      <label class="inline">Plate appearance <select id="pa-num"></select></label>
+    </div>
+    <div id="pa-body"></div>`;
+  setupPaLookup();
+}
+
+// ---------- plate appearance lookup ----------
+const ord = n => `${n}${['th', 'st', 'nd', 'rd'][((n % 100) - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th'}`;
+function setupPaLookup() {
+  const m = state.mk;
+  const team = $('props-team').value;
+  const groups = [m.away, m.home].filter(t => !team || t.abbr === team).map(t => {
+    const bs = m.batters.filter(b => b.team === t.abbr && b.pa > 0);
+    return `<optgroup label="${esc(t.name)}">${bs.map(b => `<option value="${b.id}">${esc(b.name)} (${b.pa} PA)</option>`).join('')}</optgroup>`;
+  }).join('');
+  $('pa-batter').innerHTML = groups;
+  const saved = state.paSel;
+  if (saved && [...$('pa-batter').options].some(o => o.value === String(saved.batter))) $('pa-batter').value = String(saved.batter);
+  $('pa-batter').addEventListener('change', () => { state.paSel = { batter: Number($('pa-batter').value), n: 1 }; fillPaNumbers(); });
+  $('pa-num').addEventListener('change', () => { state.paSel = { batter: Number($('pa-batter').value), n: $('pa-num').value }; renderPa(); });
+  fillPaNumbers();
+}
+function fillPaNumbers() {
+  const pas = state.mk.plateAppearances(Number($('pa-batter').value));
+  $('pa-num').innerHTML = pas.map((p, i) => `<option value="${p.n ?? `i${i}`}">${p.n ? `${ord(p.n)} PA` : 'Interrupted'} — ${esc(p.when)}: ${esc(p.event)}</option>`).join('');
+  const want = state.paSel && String(state.paSel.batter) === $('pa-batter').value ? String(state.paSel.n) : '1';
+  if ([...$('pa-num').options].some(o => o.value === want)) $('pa-num').value = want;
+  renderPa();
+}
+function renderPa() {
+  const batter = Number($('pa-batter').value);
+  const pas = state.mk.plateAppearances(batter);
+  const key = $('pa-num').value;
+  const pa = key.startsWith('i') ? pas[Number(key.slice(1))] : pas.find(p => String(p.n) === key);
+  const name = state.mk.batters.find(b => b.id === batter)?.name || '';
+  if (!pa) { $('pa-body').innerHTML = ''; return; }
+  state.paSel = { batter, n: key };
+  const params = new URLSearchParams(location.hash.slice(1));
+  params.set('pa', `${batter}-${key}`);
+  history.replaceState(null, '', `#${params}`);
+  const cls = k => ({ Ball: 'dim', Strike: '', Foul: '', 'In play': '' }[k] ?? '');
+  $('pa-body').innerHTML = `
+    <div class="result-card">
+      <div class="label">${esc(name)} — ${pa.n ? `${ord(pa.n)} plate appearance` : 'interrupted plate appearance'} · ${esc(pa.when)} · ${pa.outsBefore ?? 0} out${pa.outsBefore === 1 ? '' : 's'} · vs ${esc(pa.pitcher)}</div>
+      <div class="big">${esc(pa.event)}</div>
+      <div class="dim">${esc(pa.description)}</div>
+    </div>
+    <table class="mkt-table"><tbody>${pa.results.map(([k, v, note]) => `<tr><th>${esc(k)}</th><td><strong>${esc(v)}</strong></td><td class="dim">${esc(note || '')}</td></tr>`).join('')}</tbody></table>
+    <h3>Pitches</h3>
+    <table class="mkt-table num props"><thead><tr><th>#</th><th>Result</th><th>Call</th><th>Pitch</th><th>MPH</th><th>Count after</th></tr></thead><tbody>
+      ${pa.pitches.map((p, i) => `<tr${p.automatic ? ' class="dim"' : ''}><td>${i + 1}</td><td><strong class="${cls(p.kind)}">${esc(p.kind)}</strong></td><td>${esc(p.desc)}${p.automatic ? ' (not counted)' : ''}</td>
+        <td>${esc(p.type)}</td><td>${p.speed ? p.speed.toFixed(1) : ''}</td><td>${esc(p.count)}</td></tr>`).join('') || '<tr><td colspan="6" class="dim">No pitches (e.g. an automatic intentional walk).</td></tr>'}
+    </tbody></table>
+    <h3>All plate appearances: ${esc(name)}</h3>
+    <table class="mkt-table num props"><thead><tr><th>PA</th><th>Inning</th><th>Pitcher</th><th>Result</th><th>Pitches</th><th>RBI</th></tr></thead><tbody>
+      ${pas.map((p, i) => `<tr class="${p === pa ? 'hl' : ''} pa-row" data-key="${p.n ?? `i${i}`}" style="cursor:pointer">
+        <td>${p.n ? ord(p.n) : '<span class="dim">interrupted</span>'}</td><td>${esc(p.when)}</td><td>${esc(p.pitcher)}</td><td>${esc(p.event)}</td>
+        <td>${p.pitches.filter(x => !x.automatic).length}</td><td>${p.rbi}</td></tr>`).join('')}
+    </tbody></table>
+    <p class="dim small">Plate appearances are numbered as in the box score. If the inning ended during a plate appearance (a runner
+      caught stealing or picked off), it isn't numbered and bets on it are void; the batter starts again next inning.</p>`;
+  for (const tr of document.querySelectorAll('.pa-row')) {
+    tr.addEventListener('click', () => { $('pa-num').value = tr.dataset.key; renderPa(); });
+  }
 }
 
 // ---------- links ----------

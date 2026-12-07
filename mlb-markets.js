@@ -197,7 +197,65 @@
     const pitcherNoHit = starters.filter(s => s.h === 0 && pitchers.filter(p => p.team === s.team).length === 1);
     playerFirsts.push(['Pitcher no-hitter / perfect game', pitcherNoHit.length ? pitcherNoHit.map(p => `${p.name}${p.bb + p.hbp === 0 && (p.team === away.abbr ? errA : errH) === 0 ? ' (perfect game)' : ''}`).join(', ') : 'No', 'The starter must pitch the whole game.']);
 
+    // ---------- plate appearances ----------
+    // Each batter's plate appearances in order. Entries where the inning ended before the plate appearance finished
+    // (a runner caught stealing or picked off for the 3rd out) aren't numbered: bets on them are void, and the batter
+    // starts that plate appearance again next inning.
+    const INTERRUPTED = /^(caught_stealing|pickoff|other_out|runner_double_play|stolen_base)/;
+    const pitchKind = e => {
+      const c = e.details?.code || '', d = e.details?.description || '';
+      if (/automatic/i.test(d)) return /ball/i.test(d) ? 'Ball' : 'Strike';
+      if (['B', '*B', 'P', 'I', 'V'].includes(c)) return 'Ball';
+      if (['C', 'S', 'W', 'T', 'M', 'Q'].includes(c)) return 'Strike';
+      if (['F', 'L', 'R'].includes(c)) return 'Foul';
+      if (['X', 'D', 'E'].includes(c)) return 'In play';
+      if (c === 'H') return 'Hit by pitch';
+      return d || 'Other';
+    };
+    function plateAppearances(batterId) {
+      const out = [];
+      let n = 0;
+      for (const p of plays) {
+        if (p.matchup?.batter?.id !== batterId || p.result?.type !== 'atBat') continue;
+        const et = p.result.eventType || '';
+        const interrupted = INTERRUPTED.test(et);
+        if (!interrupted) n++;
+        const pitchesAll = (p.playEvents || []).filter(e => e.isPitch);
+        const pitches = pitchesAll.map(e => ({
+          kind: pitchKind(e), desc: e.details?.description || '', type: e.details?.type?.description || '',
+          speed: e.pitchData?.startSpeed, count: e.count ? `${e.count.balls}-${e.count.strikes}` : '',
+          automatic: /automatic/i.test(e.details?.description || ''),
+        }));
+        const counted = pitches.filter(x => !x.automatic);
+        const me = (p.runners || []).filter(r => r.details?.runner?.id === batterId && r.movement?.originBase == null);
+        const batterOut = me.some(r => r.movement?.isOut);
+        const batterSafe = me.some(r => !r.movement?.isOut && r.movement?.end);
+        const hit = HITS.has(et), ibb = et === 'intent_walk';
+        const inPlay = pitches.length && pitches[pitches.length - 1].kind === 'In play';
+        const void_ = interrupted ? 'Void (plate appearance not completed)' : null;
+        const yn = (b, why) => void_ || (b ? `Yes${why ? ` (${why})` : ''}` : 'No');
+        out.push({
+          n: interrupted ? null : n, interrupted, inning: p.about.inning, half: p.about.halfInning, when: when(p),
+          pitcher: nameOf(p.matchup?.pitcher?.id), event: p.result.event, eventType: et, description: p.result.description,
+          rbi: n0(p.result.rbi), outsBefore: Math.max(0, n0(p.count?.outs) - (p.runners || []).filter(r => r.movement?.isOut).length), pitches,
+          results: interrupted ? [['All plate appearance markets', void_, `The inning ended during the plate appearance: ${p.result.event}.`]] : [
+            ['Exact result', p.result.event, ''],
+            ['Player to record a hit', ibb ? 'Void (intentional walk)' : yn(hit, hit && p.result.event), 'Single, double, triple or home run.'],
+            ['Reach base', ibb ? 'Void (intentional walk)' : yn(hit || batterSafe || ['walk', 'hit_by_pitch'].includes(et)), 'Hits, walks, hit by pitch, errors and fielder\'s choice count.'],
+            ['In-play out', ibb ? 'Void (intentional walk)' : yn(inPlay && !hit && batterOut), 'Out on a ball put in play (caught, forced or tagged out).'],
+            ['Strikeout', ibb ? 'Void (intentional walk)' : /^strikeout/.test(et) && batterSafe ? 'No (reached on a dropped third strike)' : yn(/^strikeout/.test(et)), ''],
+            ['Walk', yn(et === 'walk' || ibb, ibb && 'intentional walk'), 'Intentional walks count.'],
+            ['Pitch count', ibb && !counted.length ? 'Void (intentional walk)' : String(counted.length), counted.length !== pitches.length ? `${pitches.length - counted.length} automatic ball/strike (pitch clock) not counted.` : 'Pitches thrown in the plate appearance.'],
+            ['Result of first pitch', counted[0] ? counted[0].kind : '—', counted[0] ? `${counted[0].desc}${counted[0].type ? ` (${counted[0].type})` : ''}` : ''],
+            ['RBI', String(n0(p.result.rbi)), ''],
+          ],
+        });
+      }
+      return out;
+    }
+
     return {
+      plateAppearances,
       away, home, innings, sched, played, final, groups, rows, race, xthRun, batters, pitchers, firstInning, playerFirsts,
       hitsTotals: { a: hitsA, h: hitsH }, errors: { a: errA, h: errH },
       check: { runs, hits },

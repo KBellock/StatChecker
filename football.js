@@ -7,6 +7,7 @@ const CFG = Object.assign({
   espnPath: 'nfl',               // espn.com/<path>/game/_/gameId/…
   nflLinks: true,                // accept nfl.com game links
   league: 'nfl',                 // 'nfl' or 'ncaaf': which house rules apply to the market results
+  gameBooks: 'data/nfl-gamebooks.json', // NFL official game book links (collected by scripts/fetch-nfl-gamebooks.mjs)
   linkExample: 'https://www.nfl.com/games/chiefs-at-rams-2026-reg-13',
 }, window.FOOTBALL || {});
 const API = CFG.api;
@@ -191,12 +192,46 @@ async function openGame(id, push = true) {
   await loadGame(id, true);
 }
 
+// ---------- official game books (NFL) ----------
+let gameBooksRequest = null;
+function loadGameBooks() {
+  if (!CFG.gameBooks) return Promise.resolve({});
+  gameBooksRequest ??= fetch(CFG.gameBooks, { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {}), () => ({}));
+  return gameBooksRequest;
+}
+
+// nfl.com's address for a game, e.g. "chiefs-at-rams-2026-reg-13", built from ESPN's game data.
+function nflSlug(data) {
+  const comp = data.header.competitions[0];
+  const nick = ha => (comp.competitors.find(c => c.homeAway === ha)?.team?.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const kind = { 1: 'pre', 2: 'reg', 3: 'post' }[data.header.season?.type];
+  const week = data.header.week;
+  return kind && week ? `${nick('away')}-at-${nick('home')}-${data.header.season.year}-${kind}-${week}` : null;
+}
+
+async function findGameBook(data) {
+  if (!CFG.gameBooks) return null;
+  const slug = nflSlug(data);
+  if (!slug) return null;
+  const books = await loadGameBooks();
+  return { slug, pdf: books[slug] || null, page: `https://www.nfl.com/games/${slug}` };
+}
+
+// Direct PDF link when we have it; otherwise the nfl.com game page, where the book is posted after the game.
+function gameBookLink(gb, short) {
+  if (!gb) return '';
+  if (gb.pdf) return `<a href="${esc(gb.pdf)}" target="_blank" rel="noopener">${short ? 'official game book' : 'Official game book (PDF)'}</a>`;
+  return `<a href="${esc(gb.page)}" target="_blank" rel="noopener">${short ? 'game book on the nfl.com game page' : 'nfl.com game page'}</a>`
+    + (short ? '' : ' <span class="dim">(the official game book is posted there after the game)</span>');
+}
+
 async function loadGame(id, resetFilters) {
   const status = $('game-status');
   setStatus(status, 'Loading drives…');
   try {
     const data = await getJson(`${API}/summary?event=${encodeURIComponent(id)}`);
     state.game = parseGame(id, data);
+    state.gameBook = await findGameBook(data).catch(() => null);
     try {
       state.markets = window.Markets ? window.Markets.compute(data, { league: CFG.league, parser: P }) : null;
     } catch (err) {
@@ -283,7 +318,8 @@ function renderHeader() {
     <div class="title">${logo(g.away.logo)}${esc(g.away.name)} ${esc(g.away.score ?? '')}
       &nbsp;@&nbsp; ${logo(g.home.logo)}${esc(g.home.name)} ${esc(g.home.score ?? '')}</div>
     <div class="meta">${esc(g.status)}${g.season ? ` · ${esc(g.season.year)} ${esc(SEASON_TYPES[g.season.type] || '')}` : ''}${g.week ? ` · Week ${esc(g.week)}` : ''}
-      · <a href="https://www.espn.com/${CFG.espnPath}/game/_/gameId/${esc(g.id)}" target="_blank" rel="noopener">ESPN game page</a></div>`;
+      · <a href="https://www.espn.com/${CFG.espnPath}/game/_/gameId/${esc(g.id)}" target="_blank" rel="noopener">ESPN game page</a>
+      ${state.gameBook ? ` · ${gameBookLink(state.gameBook)}` : ''}</div>`;
 }
 
 function renderFilters() {
@@ -389,7 +425,7 @@ function renderProps(first) {
     ${table('Kicking', ['Player', 'FG', 'Combined FG yds', 'Long', 'XP', 'Kicking pts'], kick, 'Combined FG yardage adds up made field goals.')}
     ${table('Punting', ['Player', 'Punts', 'Total yds', 'Avg', 'Long', 'Inside 20'], punt, 'Total punt yards are gross kicking distance (before returns).')}
     ${table('Defense', ['Player', 'Tackles + ast', 'Solo', 'Ast', 'Sacks', 'TFL', 'INT', 'PD'], def,
-      'From the box score. Props count defensive tackles only; ESPN\'s box score may include special-teams tackles, so check the official game book for close lines.')}
+      `From ESPN's box score. Props count defensive tackles only and ESPN's numbers may include special-teams tackles, so check the ${state.gameBook ? gameBookLink(state.gameBook, true) : 'official game book'} for close lines.`)}
     ${game ? '' : '<p class="dim small">Kicking, punting and defense are shown for the full game only.</p>'}`;
 }
 

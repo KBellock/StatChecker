@@ -105,6 +105,17 @@ following the sportsbook's football house rules:
 Checked against ESPN's box scores for 30 NFL and 50 college games: scoring order, extra points and field goals match
 every game; turnovers match 151 of 158 team totals; first downs are within one in nearly all games.
 
+## NFL official game books
+
+NFL game pages link each game's official game book (PDF), which has the official defensive stats for tackle props.
+nfl.com can't be read from the browser, so the links are collected ahead of time into `data/nfl-gamebooks.json` by
+`scripts/fetch-nfl-gamebooks.mjs` (reads nfl.com's weekly schedule pages). To add new games' books, run:
+
+    node scripts/fetch-nfl-gamebooks.mjs
+
+and commit `data/nfl-gamebooks.json`. Games not in the file link to their nfl.com game page instead, where the game
+book is posted after the game.
+
 ## Hosting on GitHub Pages
 
 1. Push this folder to a GitHub repository.

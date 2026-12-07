@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MLB – StatChecker</title>
+  <link rel="stylesheet" href="styles.css?v=20261207m">
+</head>
+<body>
+  <nav class="sitenav">
+    <a href="index.html">NBA</a>
+    <a href="nfl.html">NFL</a>
+    <a href="mlb.html" class="active">MLB</a>
+    <a href="nhl.html">NHL</a>
+    <a href="ncaaf.html">NCAA Football</a>
+    <a href="ncaab.html">NCAA Basketball</a>
+  </nav>
+  <header class="topbar">
+    <h1>MLB</h1>
+    <p class="sub">Pick a date and a game to see the line score, market results and player props. Opens on the most recent day with games.</p>
+  </header>
+
+  <main>
+    <section id="games-view">
+      <div class="toolbar">
+        <div class="week-nav">
+          <button id="prev-day" class="secondary" title="Previous day with games">&larr;</button>
+          <input id="date-input" type="date" aria-label="Date">
+          <button id="next-day" class="secondary" title="Next day with games">&rarr;</button>
+        </div>
+        <input id="team-filter" type="search" placeholder="Filter by team" autocomplete="off">
+        <form id="link-form" class="link-form">
+          <input id="link-input" type="text" placeholder="…or paste an mlb.com Gameday link" autocomplete="off">
+          <button type="submit">Open</button>
+        </form>
+      </div>
+      <div id="games-status" class="status">Loading games…</div>
+      <div id="games-list"></div>
+    </section>
+
+    <section id="game-view" hidden>
+      <button id="back-btn" class="link-btn">&larr; All games</button>
+      <div id="game-header" class="game-header"></div>
+      <div class="toolbar"><button type="button" id="refresh-btn" class="secondary" title="Reload (for live games)">Refresh</button></div>
+      <div id="game-status" class="status"></div>
+      <div id="linescore"></div>
+      <section id="markets" class="markets"></section>
+      <section id="props" class="markets"></section>
+    </section>
+  </main>
+
+  <footer>Data: MLB's official game data (statsapi.mlb.com). Unofficial tool. Always confirm against the official box score for anything critical.</footer>
+
+  <script src="mlb-markets.js?v=20261207m"></script>
+  <script src="mlb.js?v=20261207m"></script>
+</body>
+</html>

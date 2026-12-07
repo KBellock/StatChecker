@@ -1,9 +1,10 @@
-# StatChecker (NBA · NFL · NHL · NCAA Football · NCAA Basketball)
+# StatChecker (NBA · NFL · MLB · NHL · NCAA Football · NCAA Basketball)
 
-Five pages, linked from the nav bar at the top:
+Six pages, linked from the nav bar at the top:
 
 - `index.html`: **NBA Field Goal Checker**
 - `nfl.html`: **NFL Drive Results**
+- `mlb.html`: **MLB** line score, market results and player props
 - `nhl.html`: **NHL** market results and player props
 - `ncaaf.html`: **NCAA Football Drive Results**
 - `ncaab.html`: **NCAA Basketball** (men's Division I)
@@ -155,6 +156,23 @@ trailing at half-time); the 2nd half includes OT for team markets and excludes i
 Checked against the box scores of 29 games: per-half player points, rebounds, threes, steals, blocks, turnovers,
 field goals and free throws add up exactly to the official totals; assists match for 96% of players (ESPN's
 play-by-play occasionally misses an assist that the box score credits).
+
+## MLB
+
+Uses MLB's official game data (`statsapi.mlb.com`), which allows other websites to read it (`mlb.js`, `mlb-markets.js`).
+Games are picked by date; the page opens on the most recent day with games (useful in the off-season) and accepts
+mlb.com Gameday links. Market results follow the sportsbook's baseball house rules: extra innings count by default;
+the 3-way moneyline settles after the scheduled innings; correct score excludes extras; inning groups (1st, first
+3/5/7) for moneyline, run line and totals; highest scoring inning (void if an extra inning scored the most), team to
+win the most innings (extras excluded), race to X runs/hits, team to score the Xth run, first team to get a
+hit/HR/single/double/triple/error/stolen base, no-hitters. Player props from the official box score: batters (H, 1B,
+2B, 3B, HR, total bases, runs excluding the extra-innings runner placed on 2nd, RBI, H+R+RBI, SB, BB, K) and pitchers
+(IP, outs, K, H, R, ER, BB excluding HBP, pitches, decision), starters' 1st inning, first hit/HR/RBI/run, first
+plate appearance, first strikeout by a starter, grand slams, cycles, saves.
+
+Checked on 34 games (incl. 12 extra-inning games and the World Series): play-by-play hits, home runs, RBIs, walks,
+strikeouts, stolen bases and runs match the official box score for all 779 player-games; errors are found in every
+game that had one.
 
 ## NHL
 

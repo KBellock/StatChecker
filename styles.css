@@ -174,3 +174,7 @@ tr.hl td { background: var(--hl); }
 .markets .toolbar label.inline { display: flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--muted); }
 .mkt-table.props tbody th { width: auto; white-space: nowrap; }
 .mkt-table.props td { white-space: nowrap; }
+
+.linescore th, .linescore td { text-align: center; }
+.linescore tbody th { text-align: left; width: auto; }
+#date-input { padding: 7px 8px; }

@@ -68,6 +68,9 @@ async function loadWeek(seasontype, week, season) {
     const data = await getJson(`${API}/scoreboard${qs}`);
     state.season = data.season?.year || season;
     state.current = { seasontype: data.season?.type ?? seasontype, week: data.week?.number ?? week };
+    // With no week asked for, ESPN answers with the current week: remember it.
+    if (!seasontype) state.thisWeek = { season: state.season, ...state.current };
+    else ensureThisWeek();
     if (!state.calendar.length || season) buildCalendar(data);
     renderWeekSelect();
     renderGames(data.events || []);
@@ -75,6 +78,26 @@ async function loadWeek(seasontype, week, season) {
   } catch (e) {
     setStatus(status, `Couldn't load games (${e.message}). You can still paste a game link above.`, true);
   }
+}
+
+// Learns the current week when the page was opened on another week (e.g. from a shared link).
+let thisWeekRequest = null;
+function ensureThisWeek() {
+  if (state.thisWeek || thisWeekRequest) return;
+  thisWeekRequest = getJson(`${API}/scoreboard`).then(d => {
+    state.thisWeek = { season: d.season?.year, seasontype: d.season?.type, week: d.week?.number };
+    renderWeekSelect();
+  }, () => {});
+}
+
+function isThisWeek(season, seasontype, week) {
+  const t = state.thisWeek;
+  return !!t && Number(t.season) === Number(season) && Number(t.seasontype) === Number(seasontype) && Number(t.week) === Number(week);
+}
+
+// The address only remembers a week other than the current one, so the plain page always opens on this week.
+function weekHash(season, seasontype, week) {
+  return isThisWeek(season, seasontype, week) ? '' : `#week=${season}-${seasontype}-${week}`;
 }
 
 function buildCalendar(data) {
@@ -93,17 +116,19 @@ function weekIndex() {
 function renderWeekSelect() {
   const sel = $('week-select');
   sel.innerHTML = state.calendar.map((c, i) =>
-    `<option value="${i}">${esc(state.season)} ${esc(c.group === 'Regular Season' ? c.label : `${c.group}: ${c.label}`)}</option>`).join('');
+    `<option value="${i}">${esc(state.season)} ${esc(c.group === 'Regular Season' ? c.label : `${c.group}: ${c.label}`)}${
+      isThisWeek(state.season, c.seasontype, c.week) ? ' (this week)' : ''}</option>`).join('');
   const i = weekIndex();
   if (i >= 0) sel.value = String(i);
   $('prev-week').disabled = i <= 0;
   $('next-week').disabled = i < 0 || i >= state.calendar.length - 1;
+  $('this-week').hidden = !state.thisWeek || isThisWeek(state.season, state.current.seasontype, state.current.week);
 }
 
 function goWeek(i) {
   const c = state.calendar[i];
   if (!c) return;
-  history.replaceState(null, '', `#week=${state.season}-${c.seasontype}-${c.week}`);
+  history.replaceState(null, '', location.pathname + weekHash(state.season, c.seasontype, c.week));
   loadWeek(c.seasontype, c.week, state.season);
 }
 
@@ -327,6 +352,10 @@ $('games-list').addEventListener('click', e => {
   if (card) openGame(card.dataset.id);
 });
 $('week-select').addEventListener('change', e => goWeek(Number(e.target.value)));
+$('this-week').addEventListener('click', () => {
+  history.replaceState(null, '', location.pathname);
+  loadWeek();
+});
 $('prev-week').addEventListener('click', () => goWeek(weekIndex() - 1));
 $('next-week').addEventListener('click', () => goWeek(weekIndex() + 1));
 $('link-form').addEventListener('submit', async e => {
@@ -342,7 +371,7 @@ $('link-form').addEventListener('submit', async e => {
   }
 });
 $('back-btn').addEventListener('click', () => {
-  history.pushState(null, '', location.pathname + (state.current ? `#week=${state.season}-${state.current.seasontype}-${state.current.week}` : ''));
+  history.pushState(null, '', location.pathname + (state.current ? weekHash(state.season, state.current.seasontype, state.current.week) : ''));
   route();
 });
 for (const id of ['drive-team', 'result-filter', 'show-plays']) $(id).addEventListener('change', () => state.game && renderDrives());

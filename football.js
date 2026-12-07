@@ -284,6 +284,7 @@ function parseGame(id, data) {
   const cur = data.drives?.current;
   if (cur && !list.some(d => d.id === cur.id)) list.push(cur);
 
+  const teamCount = {};   // drives numbered per team ("TB drive #3"), as they're looked up
   const drives = list.map((d, i) => {
     const last = d.plays?.[d.plays.length - 1];
     const players = P.driveStats(d)
@@ -291,6 +292,7 @@ function parseGame(id, data) {
       .map(p => ({ ...p, full: fullName(d.team?.abbreviation, p.name) }));
     return {
       n: i + 1,
+      teamN: (teamCount[d.team?.abbreviation] = (teamCount[d.team?.abbreviation] || 0) + 1),
       team: d.team?.abbreviation,
       teamLogo: d.team?.logos?.[0]?.href,
       period: d.start?.period?.number,
@@ -621,8 +623,7 @@ function renderDrives() {
     return `
       <article class="drive">
         <div class="drive-head">
-          <span class="drive-n">#${d.n}</span>
-          <span class="team">${logo(d.teamLogo)}${esc(d.team)}</span>
+          <span class="drive-n" title="Drive ${d.n} of the game">${logo(d.teamLogo)}${esc(d.team)} drive #${d.teamN}</span>
           <span class="result ${d.result.cls}">${esc(d.result.label)}</span>
           <span class="dim">${esc(periodText(d.period))} ${esc(d.clock)} · start ${esc(d.startAt || '')} · ${esc(d.summary || '')}</span>
           <span class="score">${score}</span>

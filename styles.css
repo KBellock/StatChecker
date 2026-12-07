@@ -127,7 +127,7 @@ tr.hl td { background: var(--hl); }
 #summary { margin-bottom: 12px; }
 .drive { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; }
 .drive-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; }
-.drive-n { color: var(--muted); font-weight: 700; min-width: 2.2em; }
+.drive-n { font-weight: 800; white-space: nowrap; }
 .drive-head .team { font-weight: 700; }
 .drive-head .score { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
 .result { padding: 2px 10px; border-radius: 999px; font-size: .85rem; font-weight: 700; color: #fff; background: #6b7280; }

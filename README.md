@@ -9,7 +9,7 @@ Two pages, linked from the nav bar at the top:
 
 Answers "what was the Nth made field goal of this game, and was it a 2 or a 3?"
 
-1. Pick a game from the last 7 days (or paste an nba.com game link).
+1. Pick a game from the last 14 days (or paste an nba.com game link).
 2. Type the field goal number (e.g. `12` for the 12th basket).
 3. Optionally count for one team only.
 

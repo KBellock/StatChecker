@@ -2,7 +2,7 @@
 // Uses ESPN's public NBA feed, which (unlike nba.com's) allows browser access from other websites.
 
 const API = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
-const DAYS_BACK = 7;        // game list: today and the 7 days before
+const DAYS_BACK = 14;       // game list: today and the 14 days before
 const LINK_SEARCH_DAYS = 45; // how far back to look for a pasted nba.com link's game
 
 // nba.com team codes that differ from ESPN's
@@ -98,7 +98,7 @@ async function loadGames() {
     const seen = new Set();
     state.games = games.filter(g => !seen.has(g.id) && seen.add(g.id))
       .sort((a, b) => b.date.localeCompare(a.date) || a.time.localeCompare(b.time));
-    setStatus(status, state.games.length ? '' : "Couldn't load any games for the last 7 days. You can still paste a game link above.", !state.games.length);
+    setStatus(status, state.games.length ? '' : `Couldn't load any games for the last ${DAYS_BACK} days. You can still paste a game link above.`, !state.games.length);
     renderGames();
   } catch (e) {
     setStatus(status, `Couldn't load games (${e.message}). You can still paste a game link above.`, true);

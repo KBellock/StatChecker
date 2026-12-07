@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NCAA Football Drive Results</title>
-  <link rel="stylesheet" href="styles.css?v=20261207d">
+  <link rel="stylesheet" href="styles.css?v=20261207e">
 </head>
 <body>
   <nav class="sitenav">
@@ -54,6 +54,7 @@
       <div id="summary"></div>
       <div id="drives"></div>
       <section id="markets" class="markets"></section>
+      <section id="props" class="markets"></section>
     </section>
   </main>
 
@@ -61,7 +62,7 @@
     (sacks are negative rushing; kneel-downs are credited to the team) and can differ by a few yards from official box scores
     on plays with fumbles or penalties. Unofficial tool.</footer>
 
-  <script src="cfb-parse.js?v=20261207d"></script>
+  <script src="cfb-parse.js?v=20261207e"></script>
   <script>
     window.FOOTBALL = {
       api: 'https://site.api.espn.com/apis/site/v2/sports/football/college-football',
@@ -73,7 +74,8 @@
       linkExample: 'https://www.espn.com/college-football/game/_/gameId/401856756',
     };
   </script>
-  <script src="markets.js?v=20261207d"></script>
-  <script src="football.js?v=20261207d"></script>
+  <script src="markets.js?v=20261207e"></script>
+  <script src="props.js?v=20261207e"></script>
+  <script src="football.js?v=20261207e"></script>
 </body>
 </html>

@@ -203,10 +203,17 @@ async function loadGame(id, resetFilters) {
       console.error(err);
       state.markets = null;
     }
+    try {
+      state.props = window.Props ? window.Props.compute(data, { league: CFG.league, parser: P }) : null;
+    } catch (err) {
+      console.error(err);
+      state.props = null;
+    }
     renderHeader();
     if (resetFilters) renderFilters();
     renderDrives();
     renderMarkets();
+    renderProps(true);
     setStatus(status, state.game.drives.length ? '' : 'No drives yet. The game may not have started.');
   } catch (e) {
     setStatus(status, `Couldn't load this game (${e.message}).`, true);
@@ -297,6 +304,93 @@ function yardLine(ytz) {
   if (ytz <= 0) return 'End zone';
   if (ytz === 50) return '50';
   return ytz < 50 ? `opp ${ytz}` : `own ${100 - ytz}`;
+}
+
+// ---------- player props ----------
+function renderProps(first) {
+  const el = $('props');
+  if (!el) return;
+  const pr = state.props;
+  if (!pr) { el.innerHTML = ''; return; }
+  if (first) {
+    el.innerHTML = `
+      <h2>Player props</h2>
+      <p class="dim">Full-game numbers are ESPN's box score (props settle on the box score). Quarter and half numbers, longest
+        plays, first-play yards${CFG.league === 'nfl' ? ', peak yardage' : ''} and touchdown scorers come from the play-by-play.</p>
+      <div class="toolbar">
+        <label class="inline">Team <select id="props-team"><option value="">Both teams</option>
+          ${pr.teams.map(t => `<option>${esc(t.abbr)}</option>`).join('')}</select></label>
+        <label class="inline">Period <select id="props-period">${pr.periods.map(p => `<option value="${p.key}">${esc(p.label)}</option>`).join('')}</select></label>
+      </div>
+      <div id="props-body"></div>`;
+    $('props-team').addEventListener('change', () => renderProps(false));
+    $('props-period').addEventListener('change', () => renderProps(false));
+  }
+  const team = $('props-team').value, period = $('props-period').value;
+  const game = period === 'GAME';
+  const keep = r => !team || r.team === team;
+  const st = pr.stats(period);
+  const v = x => (x == null ? DASH : esc(x));
+  // Peak running total, shown only where it was higher than the final number (NFL Over rule).
+  const pk = r => (CFG.league === 'nfl' && game && r.peak != null && r.peak > r.yds ? `<strong>${r.peak}</strong>` : DASH);
+  const table = (title, head, rows, note = '') => rows.length ? `
+    <h3>${esc(title)}</h3>
+    <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>${rows.join('')}</tbody></table></div>${note ? `<p class="dim small">${note}</p>` : ''}` : '';
+  const who = r => `<th>${esc(r.name)} <span class="dim">${esc(r.team)}</span></th>`;
+  const peakHead = CFG.league === 'nfl' && game ? ['Peak yds*'] : [];
+  const peakCell = r => (CFG.league === 'nfl' && game ? `<td>${pk(r)}</td>` : '');
+  const peakNote = CFG.league === 'nfl' && game
+    ? '*Peak: the highest running total during the game, shown when it was higher than the final number. Per the NFL rule, an Over reached at any point wins even if later plays reduce the total (Unders use the final box score).' : '';
+
+  const pass = st.pass.filter(keep).map(r => `<tr>${who(r)}<td>${r.cmp}/${r.att}</td><td><strong>${r.yds}</strong></td><td>${r.td}</td><td>${r.int}</td><td>${v(r.long)}</td><td>${v(r.first)}</td>${peakCell(r)}</tr>`);
+  const rush = st.rush.filter(keep).map(r => `<tr>${who(r)}<td>${r.att}</td><td><strong>${r.yds}</strong></td><td>${r.td}</td><td>${v(r.long)}</td><td>${v(r.first)}</td>${peakCell(r)}</tr>`);
+  const rec = st.rec.filter(keep).map(r => `<tr>${who(r)}<td>${r.rec}</td><td><strong>${r.yds}</strong></td><td>${r.td}</td><td>${v(r.long)}</td><td>${v(r.first)}</td>${game && CFG.league === 'nfl' ? `<td>${v(r.tgts)}</td>` : ''}${peakCell(r)}</tr>`);
+  const scrim = st.scrim.filter(keep).filter(r => r.rush && r.rec).map(r => `<tr>${who(r)}<td>${r.rush}</td><td>${r.rec}</td><td><strong>${r.total}</strong></td></tr>`);
+
+  const per = pr.periods.find(p => p.key === period);
+  const inPeriod = t => {
+    const n = t.period;
+    return period === 'GAME' || (period === 'H1' && n <= 2) || (period === 'H2' && n >= 3) || (period === 'OT' && n >= 5) || period === `Q${n}`;
+  };
+  const tds = pr.tds.filter(inPeriod).filter(keep);
+  const qText = n => (n <= 4 ? `Q${n}` : (n === 5 ? 'OT' : `${n - 4}OT`));
+  const tdRows = tds.map(t => `<tr><td>${t.n}</td><th>${esc(t.name)} <span class="dim">${esc(t.team)}</span></th><td>${esc(t.how)}</td><td>${v(t.yds)}</td><td>${qText(t.period)} ${esc(t.clock || '')}</td></tr>`);
+  const counts = {};
+  for (const t of tds) (counts[`${t.team}|${t.name}`] ??= { name: t.name, team: t.team, n: 0 }).n++;
+  const anytime = Object.values(counts).sort((a, b) => b.n - a.n);
+  const allTds = pr.tds.filter(inPeriod);
+  const tdSummary = allTds.length ? `
+    <table class="mkt-table"><tbody>
+      <tr><th>First touchdown scorer</th><td><strong>${esc(allTds[0].name)}</strong> <span class="dim">${esc(allTds[0].team)}, ${esc(allTds[0].how)}</span></td></tr>
+      <tr><th>Last touchdown scorer</th><td><strong>${esc(allTds[allTds.length - 1].name)}</strong> <span class="dim">${esc(allTds[allTds.length - 1].team)}, ${esc(allTds[allTds.length - 1].how)}</span></td></tr>
+      <tr><th>Anytime scorers</th><td>${anytime.map(a => `<strong>${esc(a.name)}</strong>${a.n > 1 ? ` ×${a.n}` : ''}`).join(', ') || '—'}</td></tr>
+    </tbody></table>` : '<p class="dim">No touchdowns in this period ("No Touchdown Scorer" wins where offered).</p>';
+
+  const leaders = pr.leaders(period);
+  const kick = game ? pr.kicking.filter(keep).map(k => `<tr>${who(k)}<td>${esc(k.fg)}</td><td>${k.fgYds}${k.fgList.length ? ` <span class="dim">(${k.fgList.join(' + ')})</span>` : ''}</td><td>${v(k.long)}</td><td>${esc(k.xp)}</td><td><strong>${k.pts}</strong></td></tr>`) : [];
+  const punt = game ? pr.punting.filter(keep).map(k => `<tr>${who(k)}<td>${k.no}</td><td><strong>${k.yds}</strong></td><td>${v(k.avg)}</td><td>${k.long}</td><td>${v(k.in20)}</td></tr>`) : [];
+  const def = game ? pr.defense.filter(keep).map(k => `<tr>${who(k)}<td><strong>${k.tot}</strong></td><td>${k.solo}</td><td>${k.ast}</td><td>${k.sacks}</td><td>${k.tfl}</td><td>${k.int}</td><td>${k.pd}</td></tr>`) : [];
+
+  $('props-body').innerHTML = `
+    ${game ? '' : `<p class="dim">${esc(per.label)} numbers are added up from the play-by-play.</p>`}
+    ${table('Passing', ['Player', 'Cmp/Att', 'Yds', 'TD', 'INT', 'Long cmp', '1st cmp yds', ...peakHead], pass)}
+    ${table('Rushing', ['Player', 'Att', 'Yds', 'TD', 'Long', '1st rush yds', ...peakHead], rush,
+      CFG.league === 'ncaaf' ? 'College scoring: sacks count as rushing attempts with negative yards, and count toward rushing props.' : '')}
+    ${table('Receiving', ['Player', 'Rec', 'Yds', 'TD', 'Long', '1st rec yds', ...(game && CFG.league === 'nfl' ? ['Targets'] : []), ...peakHead], rec, peakNote)}
+    ${table('Rushing + receiving yards', ['Player', 'Rush', 'Rec', 'Total'], scrim, 'Players with both rushing and receiving yards; negative yards are included.')}
+    <h3>Touchdown scorers</h3>
+    ${tdSummary}
+    ${tdRows.length ? `<table class="mkt-table num props"><thead><tr><th>#</th><th>Scorer</th><th>How</th><th>Yds</th><th>When</th></tr></thead><tbody>${tdRows.join('')}</tbody></table>` : ''}
+    <p class="dim small">The scorer is the player in possession when the ball breaks the plane (the receiver on a passing TD).</p>
+    <h3>Most … ${game ? '' : `<span class="dim">(${esc(per.label)})</span>`}</h3>
+    <table class="mkt-table"><tbody>${leaders.map(([k, val]) => `<tr><th>${esc(k)}</th><td>${esc(val)}</td></tr>`).join('')}</tbody></table>
+    <p class="dim small">Both teams; ties are dead heats.</p>
+    ${table('Kicking', ['Player', 'FG', 'Combined FG yds', 'Long', 'XP', 'Kicking pts'], kick, 'Combined FG yardage adds up made field goals.')}
+    ${table('Punting', ['Player', 'Punts', 'Total yds', 'Avg', 'Long', 'Inside 20'], punt, 'Total punt yards are gross kicking distance (before returns).')}
+    ${table('Defense', ['Player', 'Tackles + ast', 'Solo', 'Ast', 'Sacks', 'TFL', 'INT', 'PD'], def,
+      'From the box score. Props count defensive tackles only; ESPN\'s box score may include special-teams tackles, so check the official game book for close lines.')}
+    ${game ? '' : '<p class="dim small">Kicking, punting and defense are shown for the full game only.</p>'}`;
 }
 
 // ---------- market results ----------

@@ -93,6 +93,15 @@ following the sportsbook's football house rules:
   whether it made a new first down (TDs count, per the house rules), the furthest yard line reached, and team
   rushing/passing yards on the drive.
 
+**Player props** (`props.js`), below the team markets, with a team and period picker:
+- Passing, rushing and receiving: full-game totals from the box score (props settle on the box score), plus longest
+  play and yards on the first completion/rush/reception. In the NFL, a **peak** column shows the highest running total
+  when it was above the final number, since an Over reached at any point wins.
+- Rushing + receiving (scrimmage) yards; most passing/rushing/receiving yards, receptions, attempts (dead heats on ties).
+- Touchdown scorers in order, first and last scorer, anytime scorers (and per quarter/half).
+- Kicking (FG, combined made-FG yardage, kicking points), punting, defense (tackles + assists, solo, sacks, INT).
+- Quarter/half numbers are added up from the play-by-play. In college, sacks count toward rushing props.
+
 Checked against ESPN's box scores for 30 NFL and 50 college games: scoring order, extra points and field goals match
 every game; turnovers match 151 of 158 team totals; first downs are within one in nearly all games.
 

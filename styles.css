@@ -170,3 +170,7 @@ tr.hl td { background: var(--hl); }
 .race-form { margin: 8px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .race-form input { width: 70px; }
 .small { font-size: .8rem; }
+
+.markets .toolbar label.inline { display: flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--muted); }
+.mkt-table.props tbody th { width: auto; white-space: nowrap; }
+.mkt-table.props td { white-space: nowrap; }

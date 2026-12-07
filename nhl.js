@@ -149,7 +149,17 @@ function renderMarkets() {
   const per = m.periods.map(p => `<tr${p.dim ? ' class="dim"' : ''}><th>${esc(p.label)}</th><td>${p.a}</td><td>${p.h}</td><td>${p.total}</td>
     <td><strong>${esc(p.winner)}</strong>${p.winner !== 'Tie' ? ` by ${p.margin}` : ''}</td></tr>`).join('');
   const raceOpts = Object.entries(m.RACE).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('');
-  const quick = [1, 2, 3, 4].map(x => { const r = m.race(x); return `<td><strong>${esc(r.winner)}</strong>${r.when ? `<div class="dim">${esc(r.when)}</div>` : ''}</td>`; }).join('');
+  // Race columns up to the most goals either team scored in regulation (at least 4); anything higher is "Neither".
+  const maxReg = Math.max(...m.periods.filter(p => /^Regulation/.test(p.label)).map(p => Math.max(p.a, p.h)), 0);
+  const raceX = Array.from({ length: Math.max(4, maxReg) }, (_, i) => i + 1);
+  const quick = raceX.map(x => { const r = m.race(x); return `<td><strong>${esc(r.winner)}</strong>${r.when ? `<div class="dim">${esc(r.when)}</div>` : ''}</td>`; }).join('');
+  // Every goal in order (regulation, then OT), for "team to score goal number X".
+  let ca = 0, ch = 0;
+  const goalRows = m.scorers.map(g => {
+    if (g.team === m.away.abbr) ca++; else ch++;
+    return `<tr${g.period > 3 ? ' class="dim"' : ''}><td>${g.n}</td><td><strong>${esc(g.team)}</strong></td><td>${esc(g.when)}</td><td>${esc(g.name)}</td>
+      <td>${esc(g.strength)}</td><td>${esc(m.away.abbr)} ${ca} – ${esc(m.home.abbr)} ${ch}</td></tr>`;
+  }).join('');
   $('markets').innerHTML = `
     <h2>Market results</h2>
     <p class="dim">Settled from ESPN's play-by-play and box score using the sportsbook's ice hockey house rules. Always confirm against
@@ -161,13 +171,19 @@ function renderMarkets() {
     ${list('Game result', m.rows.game)}
     ${list('Scoring', m.rows.scoring)}
     <h3>Race to X goals <span class="dim">(regulation unless the market says otherwise)</span></h3>
-    <table class="mkt-table num"><thead><tr><th>Regulation</th>${[1, 2, 3, 4].map(x => `<th>${x}</th>`).join('')}</tr></thead>
-      <tbody><tr><th>First to reach</th>${quick}</tr></tbody></table>
+    <div class="table-wrap-x"><table class="mkt-table num"><thead><tr><th>Regulation</th>${raceX.map(x => `<th>${x}</th>`).join('')}</tr></thead>
+      <tbody><tr><th>First to reach</th>${quick}</tr></tbody></table></div>
+    <p class="dim small">Race to ${raceX.length + 1} or more: Neither team (no team reached it in regulation). Use the box below for other periods or to include OT.</p>
     <form id="race-form" class="race-form">Race to <input id="race-x" type="number" min="1" value="3"> goals in <select id="race-period">${raceOpts}</select>
       <button type="submit" class="secondary">Check</button> <span id="race-result"></span></form>
     <form id="xth-form" class="race-form">Team to score goal number <input id="xth-x" type="number" min="1" value="1">
       <label class="inline"><input type="checkbox" id="xth-ot"> include OT</label>
-      <button type="submit" class="secondary">Check</button> <span id="xth-result"></span></form>`;
+      <button type="submit" class="secondary">Check</button> <span id="xth-result"></span></form>
+    <h3>Goal by goal <span class="dim">(team to score goal number X)</span></h3>
+    ${goalRows ? `<table class="mkt-table num props"><thead><tr><th>Goal</th><th>Team</th><th>When</th><th>Scorer</th><th>Strength</th><th>Score after</th></tr></thead>
+      <tbody>${goalRows}</tbody></table>
+      <p class="dim small">Overtime goals are greyed out: Nth goal markets are regulation only unless the market says otherwise. Shootout goals aren't listed.</p>`
+      : '<p class="dim">No goals ("No goal" wins where offered).</p>'}`;
   $('race-form').addEventListener('submit', e => {
     e.preventDefault();
     const r = m.race(parseInt($('race-x').value, 10) || 1, $('race-period').value);

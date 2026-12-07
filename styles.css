@@ -1,4 +1,6 @@
 :root {
+  --page-width: 1680px;   /* wide enough for laptops and external monitors */
+  --page-pad: clamp(16px, 3vw, 40px);
   --bg: #f5f6f8;
   --card: #ffffff;
   --text: #1b1f24;
@@ -30,10 +32,10 @@ body {
   color: var(--text);
   line-height: 1.4;
 }
-.topbar { padding: 20px 20px 8px; max-width: 1000px; margin: 0 auto; }
+.topbar { padding: 20px var(--page-pad) 8px; max-width: var(--page-width); margin: 0 auto; }
 .topbar h1 { margin: 0 0 4px; font-size: 1.5rem; }
 .sub { margin: 0; color: var(--muted); }
-main { max-width: 1000px; margin: 0 auto; padding: 12px 20px 40px; }
+main { max-width: var(--page-width); margin: 0 auto; padding: 12px var(--page-pad) 40px; }
 footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 0 20px 24px; }
 
 input, select, button {
@@ -110,7 +112,7 @@ tr.hl td { background: var(--hl); }
 .pill.three { background: var(--three); }
 
 /* ---------- site nav ---------- */
-.sitenav { display: flex; gap: 4px; max-width: 1000px; margin: 0 auto; padding: 12px 20px 0; }
+.sitenav { display: flex; gap: 4px; max-width: var(--page-width); margin: 0 auto; padding: 12px var(--page-pad) 0; }
 .sitenav a { padding: 6px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 600; }
 .sitenav a.active { background: var(--card); color: var(--accent); border: 1px solid var(--border); }
 
@@ -197,3 +199,8 @@ details.section:not([open]) > summary::after, #all-fg:not([open]) > summary::aft
   margin: 26px 0 8px; padding-left: 10px; border-left: 4px solid var(--accent);
 }
 .markets h3 .dim { font-size: .85rem; font-weight: 500; }
+
+/* Wide screens: keep market labels next to their results instead of spreading them across the page */
+.mkt-table:not(.num) tbody th { width: 18rem; }
+.mkt-table:not(.num) td:nth-child(2) { width: 24rem; }
+.mkt-table.num:not(.props):not(.linescore) { max-width: 1100px; }

@@ -3,7 +3,24 @@
 const API = 'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl';
 const DAYS_BACK = 14;
 // nhl.com team codes that differ from ESPN's
-const NHL_TO_ESPN = { SJS: 'SJ', LAK: 'LA', TBL: 'TB', NJD: 'NJ', WSH: 'WSH' };
+const NHL_TO_ESPN = { SJS: 'SJ', LAK: 'LA', TBL: 'TB', NJD: 'NJ' };
+const ESPN_TO_NHL = Object.fromEntries(Object.entries(NHL_TO_ESPN).map(([nhl, espn]) => [espn, nhl]));
+
+// NHL.com game numbers (e.g. 2026020476), collected by scripts/fetch-nhl-games.mjs into data/nhl-games.json.
+let nhlGamesRequest = null;
+const loadNhlGames = () => (nhlGamesRequest ??= fetch('data/nhl-games.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {}), () => ({})));
+
+// Official NHL game reports, e.g. https://www.nhl.com/scores/htmlreports/20262027/GS020476.HTM
+function nhlLinks(nhlId, date, away, home) {
+  const id = String(nhlId), season = `${id.slice(0, 4)}${Number(id.slice(0, 4)) + 1}`, num = id.slice(4);
+  const report = t => `https://www.nhl.com/scores/htmlreports/${season}/${t}${num}.HTM`;
+  const [y, m, d] = date.split('-');
+  return {
+    summary: report('GS'), event: report('ES'), pbp: report('PL'), roster: report('RO'),
+    gamecenter: `https://www.nhl.com/gamecenter/${away.toLowerCase()}-vs-${home.toLowerCase()}/${y}/${m}/${d}/${id}`,
+  };
+}
+
 
 const $ = id => document.getElementById(id);
 const state = { games: [], game: null, mk: null, gamesLoaded: null };
@@ -94,6 +111,9 @@ async function loadGame(id, first) {
     const comp = data.header.competitions[0];
     state.game = { id, date: comp.date ? etDateString(new Date(comp.date)) : '', status: comp.status?.type?.detail || comp.status?.type?.shortDetail || '', state: comp.status?.type?.state };
     state.mk = window.NHLMarkets.compute(data);
+    const code = ha => { const a = comp.competitors.find(c => c.homeAway === ha).team.abbreviation; return ESPN_TO_NHL[a] || a; };
+    const nhlId = (await loadNhlGames())[`${state.game.date}|${code('away')}|${code('home')}`];
+    state.links = nhlId ? nhlLinks(nhlId, state.game.date, code('away'), code('home')) : null;
     setStatus(status, state.game.state === 'pre' ? `This game hasn't started yet (${comp.status?.type?.shortDetail}).` : '');
     renderHeader(comp);
     renderMarkets();
@@ -110,7 +130,13 @@ function renderHeader(comp) {
       &nbsp; ${m.away.score} – ${m.home.score}</div>
     <div class="meta">${g.date ? esc(prettyDate(g.date)) + ' · ' : ''}${esc(g.status)}
       · <a href="https://www.espn.com/nhl/game/_/gameId/${esc(g.id)}" target="_blank" rel="noopener">ESPN game page</a>
-      ${g.date ? `· <a href="https://www.nhl.com/scores/${esc(g.date)}" target="_blank" rel="noopener">NHL.com scores</a> <span class="dim">(official game reports)</span>` : ''}</div>`;
+      ${state.links ? `· <a href="${esc(state.links.gamecenter)}" target="_blank" rel="noopener">NHL.com game page</a>`
+        : g.date ? `· <a href="https://www.nhl.com/scores/${esc(g.date)}" target="_blank" rel="noopener">NHL.com scores</a>` : ''}</div>
+    ${state.links && g.state !== 'pre' ? `<div class="meta">Official NHL game reports:
+      <a href="${esc(state.links.summary)}" target="_blank" rel="noopener">Game Summary</a> ·
+      <a href="${esc(state.links.event)}" target="_blank" rel="noopener">Event Summary</a> <span class="dim">(player stats)</span> ·
+      <a href="${esc(state.links.pbp)}" target="_blank" rel="noopener">Play-by-Play</a> ·
+      <a href="${esc(state.links.roster)}" target="_blank" rel="noopener">Rosters</a></div>` : ''}`;
 }
 
 const list = (title, rows) => `
@@ -198,7 +224,7 @@ function renderProps(first) {
     <p class="dim small">Shootout goals don't count. ESPN doesn't mark own goals; the official NHL scoresheet credits them to an opposing player.</p>
     ${game ? `<h3>Goalies</h3>
     <table class="mkt-table num props"><thead><tr><th>Goalie</th><th>Saves</th><th>Shots against</th><th>GA</th><th>SV%</th><th>TOI</th><th>Started</th><th>Shutout</th></tr></thead><tbody>${gl}</tbody></table>
-    <p class="dim small">Goalie props need the goalie to start. A shutout needs the goalie to play the whole game without conceding (shootouts don't count).</p>` : ''}
+    <p class="dim small">${state.links ? `Official goalie and skater stats: <a href="${esc(state.links.event)}" target="_blank" rel="noopener">Event Summary</a>. ` : ''}Goalie props need the goalie to start. A shutout needs the goalie to play the whole game without conceding (shootouts don't count).</p>` : ''}
     <h3>Most …</h3>
     <table class="mkt-table"><tbody>${m.leaders(period, team).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
     <p class="dim small">${team ? `${esc(team)} players only.` : 'Both teams.'} Ties are dead heats.</p>`;

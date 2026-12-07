@@ -1,6 +1,6 @@
-# Collects links to the NFL's official game books (PDFs) from nfl.com every two hours and saves them to
-# data/nfl-gamebooks.json, which the NFL page uses to link each game's book.
-name: Update NFL game book links
+# Every two hours: collects links to the NFL's official game books (PDFs) from nfl.com into data/nfl-gamebooks.json,
+# and NHL.com game numbers into data/nhl-games.json (used to link the NHL's official game reports).
+name: Update official game links
 
 on:
   schedule:
@@ -23,15 +23,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      # Each collector can fail on its own (e.g. a site is down) without stopping the other or the commit.
       - run: node scripts/fetch-nfl-gamebooks.mjs
+        continue-on-error: true
+      - run: node scripts/fetch-nhl-games.mjs
+        continue-on-error: true
       - name: Commit if changed
         run: |
-          git add data/nfl-gamebooks.json
+          git add data/nfl-gamebooks.json data/nhl-games.json
           if git diff --cached --quiet; then
-            echo "No new game books."
+            echo "No new game links."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Update NFL game book links"
+            git commit -m "Update official game links"
             git push
           fi

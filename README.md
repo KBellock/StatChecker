@@ -128,7 +128,7 @@ every game; turnovers match 151 of 158 team totals; first downs are within one i
 
 NFL game pages link each game's official game book (PDF), which has the official defensive stats for tackle props.
 nfl.com can't be read from the browser, so the links are collected ahead of time into `data/nfl-gamebooks.json` by
-`scripts/fetch-nfl-gamebooks.mjs` (reads nfl.com's weekly schedule pages). A GitHub Action (`.github/workflows/nfl-gamebooks.yml`) runs it every two hours and commits new links; it can also be
+`scripts/fetch-nfl-gamebooks.mjs` (reads nfl.com's weekly schedule pages). A GitHub Action (`.github/workflows/nfl-gamebooks.yml`, "Update official game links") runs it every two hours and commits new links; it can also be
 started by hand from the Actions tab ("Update NFL game book links" → Run workflow). To run it yourself:
 
     node scripts/fetch-nfl-gamebooks.mjs
@@ -157,6 +157,10 @@ shootout winner; period markets, correct score, 3-way/60-minute, both teams to s
 regulation only by default; shootout goals don't count for goalscorer or player markets; 3rd period props exclude OT.
 Player props: goals, assists, points, shots on goal, power play goals/points, blocked shots, hits (full game from the
 box score, periods from the play-by-play), goalscorers, goalies (saves, shutout), leaders.
+
+Each finished game links the NHL's official game reports (Game Summary, Event Summary, Play-by-Play, Rosters) and its
+NHL.com game page. Those need NHL.com's game number, which ESPN doesn't have, so `scripts/fetch-nhl-games.mjs` collects
+them from NHL.com's daily schedule into `data/nhl-games.json` (run by the same GitHub Action as the NFL game books).
 
 Checked against the box scores of 104 games (incl. 9 OT and 7 shootout games): per-period player goals, assists,
 shots on goal, blocked shots and hits add up exactly to the official totals.

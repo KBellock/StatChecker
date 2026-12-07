@@ -136,6 +136,14 @@ started by hand from the Actions tab ("Update NFL game book links" → Run workf
 and commit `data/nfl-gamebooks.json`. Games not in the file link to their nfl.com game page instead, where the game
 book is posted after the game.
 
+
+**Check against the official game book** (button above the Defense props): loads the game book PDF in the browser
+(PDF.js, loaded from cdn.jsdelivr.net only when clicked), reads its "Final Defensive Statistics" tables
+(`gamebook-check.js`) and compares them with ESPN's numbers. It lists any differences with the reason (ESPN also
+counts special-teams tackles and tackles after a turnover, which the game book lists separately) and shows the
+official defensive table to settle tackle props on. Tested on all 13 week-13 game books: 535 players; every
+difference (153 players) came from special-teams or after-turnover tackles.
+
 ## NCAA Basketball
 
 Works like the NBA page (field goal checker, market results, player props) for men's Division I games from the last

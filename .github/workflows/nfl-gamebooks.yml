@@ -1,0 +1,37 @@
+# Collects links to the NFL's official game books (PDFs) from nfl.com every two hours and saves them to
+# data/nfl-gamebooks.json, which the NFL page uses to link each game's book.
+name: Update NFL game book links
+
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nfl-gamebooks
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/fetch-nfl-gamebooks.mjs
+      - name: Commit if changed
+        run: |
+          git add data/nfl-gamebooks.json
+          if git diff --cached --quiet; then
+            echo "No new game books."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Update NFL game book links"
+            git push
+          fi

@@ -109,7 +109,8 @@ every game; turnovers match 151 of 158 team totals; first downs are within one i
 
 NFL game pages link each game's official game book (PDF), which has the official defensive stats for tackle props.
 nfl.com can't be read from the browser, so the links are collected ahead of time into `data/nfl-gamebooks.json` by
-`scripts/fetch-nfl-gamebooks.mjs` (reads nfl.com's weekly schedule pages). To add new games' books, run:
+`scripts/fetch-nfl-gamebooks.mjs` (reads nfl.com's weekly schedule pages). A GitHub Action (`.github/workflows/nfl-gamebooks.yml`) runs it every two hours and commits new links; it can also be
+started by hand from the Actions tab ("Update NFL game book links" → Run workflow). To run it yourself:
 
     node scripts/fetch-nfl-gamebooks.mjs
 

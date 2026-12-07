@@ -177,6 +177,12 @@ but "Walk"; a plate appearance cut short when the inning ends (runner caught ste
 void. Selections are kept in the page address (`#game=…&pa=<batter>-<n>`) so they can be shared. Plate appearance
 numbering matches the official box score for all 779 player-games tested.
 
+**Pitcher lookup** (below it): pick a pitcher and which batter faced (1st, 2nd, 3rd …) to see the result and the pitches
+he threw, with the same markets. Each pitch is credited to the pitcher on the mound when it was thrown, so a pitching
+change during a plate appearance splits its pitches; the plate appearance is numbered for the pitcher charged with it
+(as in the box score) and listed unnumbered for the pitcher who was relieved. Batters faced and pitch counts match the
+official box score for all 334 pitcher-games tested.
+
 Checked on 34 games (incl. 12 extra-inning games and the World Series): play-by-play hits, home runs, RBIs, walks,
 strikeouts, stolen bases and runs match the official box score for all 779 player-games; errors are found in every
 game that had one.

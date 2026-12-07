@@ -77,8 +77,12 @@ async function openGame(pk, push = true) {
   await loadGame(pk);
 }
 async function loadGame(pk) {
-  const pa = /(\d+)-(\w+)/.exec(new URLSearchParams(location.hash.slice(1)).get('pa') || '');
-  state.paSel = pa ? { batter: Number(pa[1]), n: pa[2] } : null;
+  const hp = new URLSearchParams(location.hash.slice(1));
+  state.sel = {};
+  for (const k of ['pa', 'pf']) {
+    const v = /(\d+)-(\w+)/.exec(hp.get(k) || '');
+    if (v) state.sel[k] = { player: Number(v[1]), n: v[2] };
+  }
   setStatus($('game-status'), 'Loading game…');
   try {
     const feed = await getJson(`${API}/v1.1/game/${encodeURIComponent(pk)}/feed/live`);
@@ -190,74 +194,98 @@ function renderProps() {
     <h3>Starting pitchers: 1st inning</h3>
     <table class="mkt-table num props"><thead><tr><th>Starter</th><th>Batters faced</th><th>Strikeouts</th><th>1+ strikeout in the 1st</th><th>Perfect start (3 batters)</th><th>Struck out the side</th></tr></thead><tbody>${fi}</tbody></table>
     ${list('Player firsts and specials', m.playerFirsts)}
-    <h3 id="pa-lookup">Plate appearance lookup</h3>
+    <h3 id="pa-lookup">Plate appearance lookup: batters</h3>
     <p class="dim small">Pick a batter and a plate appearance to see its result and settle plate-appearance markets (hit, reach base,
       in-play out, strikeout, walk, exact result, pitch count, first pitch).</p>
     <div class="toolbar">
-      <label class="inline">Batter <select id="pa-batter"></select></label>
+      <label class="inline">Batter <select id="pa-player"></select></label>
       <label class="inline">Plate appearance <select id="pa-num"></select></label>
     </div>
-    <div id="pa-body"></div>`;
-  setupPaLookup();
+    <div id="pa-body"></div>
+    <h3 id="pf-lookup">Plate appearance lookup: pitchers</h3>
+    <p class="dim small">Pick a pitcher and which batter faced (1st, 2nd, 3rd …) to see the result and the pitches he threw, e.g. for
+      "pitches thrown against player X" markets.</p>
+    <div class="toolbar">
+      <label class="inline">Pitcher <select id="pf-player"></select></label>
+      <label class="inline">Batter faced <select id="pf-num"></select></label>
+    </div>
+    <div id="pf-body"></div>`;
+  setupLookup('pa');
+  setupLookup('pf');
 }
 
-// ---------- plate appearance lookup ----------
+// ---------- plate appearance lookups ----------
+// 'pa': a batter's plate appearances. 'pf': the batters a pitcher faced. Selections are kept in the address (#…&pa=…&pf=…).
 const ord = n => `${n}${['th', 'st', 'nd', 'rd'][((n % 100) - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th'}`;
-function setupPaLookup() {
-  const m = state.mk;
+const LOOKUP = {
+  pa: { role: 'batter', list: m => m.batters.filter(b => b.pa > 0), count: b => `${b.pa} PA`, noun: 'plate appearance', short: 'PA' },
+  pf: { role: 'pitcher', list: m => m.pitchers.filter(p => p.bf > 0), count: p => `${p.bf} BF`, noun: 'batter faced', short: 'BF' },
+};
+state.sel = state.sel || {};
+function setupLookup(k) {
+  const m = state.mk, L = LOOKUP[k];
   const team = $('props-team').value;
-  const groups = [m.away, m.home].filter(t => !team || t.abbr === team).map(t => {
-    const bs = m.batters.filter(b => b.team === t.abbr && b.pa > 0);
-    return `<optgroup label="${esc(t.name)}">${bs.map(b => `<option value="${b.id}">${esc(b.name)} (${b.pa} PA)</option>`).join('')}</optgroup>`;
-  }).join('');
-  $('pa-batter').innerHTML = groups;
-  const saved = state.paSel;
-  if (saved && [...$('pa-batter').options].some(o => o.value === String(saved.batter))) $('pa-batter').value = String(saved.batter);
-  $('pa-batter').addEventListener('change', () => { state.paSel = { batter: Number($('pa-batter').value), n: 1 }; fillPaNumbers(); });
-  $('pa-num').addEventListener('change', () => { state.paSel = { batter: Number($('pa-batter').value), n: $('pa-num').value }; renderPa(); });
-  fillPaNumbers();
+  $(`${k}-player`).innerHTML = [m.away, m.home].filter(t => !team || t.abbr === team).map(t =>
+    `<optgroup label="${esc(t.name)}">${L.list(m).filter(x => x.team === t.abbr).map(x => `<option value="${x.id}">${esc(x.name)} (${L.count(x)})</option>`).join('')}</optgroup>`).join('');
+  const saved = state.sel[k];
+  if (saved && [...$(`${k}-player`).options].some(o => o.value === String(saved.player))) $(`${k}-player`).value = String(saved.player);
+  $(`${k}-player`).addEventListener('change', () => { state.sel[k] = { player: Number($(`${k}-player`).value), n: '1' }; fillNumbers(k); });
+  $(`${k}-num`).addEventListener('change', () => renderLookup(k));
+  fillNumbers(k);
 }
-function fillPaNumbers() {
-  const pas = state.mk.plateAppearances(Number($('pa-batter').value));
-  $('pa-num').innerHTML = pas.map((p, i) => `<option value="${p.n ?? `i${i}`}">${p.n ? `${ord(p.n)} PA` : 'Interrupted'} — ${esc(p.when)}: ${esc(p.event)}</option>`).join('');
-  const want = state.paSel && String(state.paSel.batter) === $('pa-batter').value ? String(state.paSel.n) : '1';
-  if ([...$('pa-num').options].some(o => o.value === want)) $('pa-num').value = want;
-  renderPa();
+function entryLabel(p, L) {
+  if (p.n) return `${ord(p.n)} ${L.short}`;
+  if (p.relieved) return 'Relieved during';
+  return 'Interrupted';
 }
-function renderPa() {
-  const batter = Number($('pa-batter').value);
-  const pas = state.mk.plateAppearances(batter);
-  const key = $('pa-num').value;
-  const pa = key.startsWith('i') ? pas[Number(key.slice(1))] : pas.find(p => String(p.n) === key);
-  const name = state.mk.batters.find(b => b.id === batter)?.name || '';
-  if (!pa) { $('pa-body').innerHTML = ''; return; }
-  state.paSel = { batter, n: key };
+function fillNumbers(k) {
+  const L = LOOKUP[k];
+  const entries = state.mk.plateAppearances(Number($(`${k}-player`).value), L.role);
+  $(`${k}-num`).innerHTML = entries.map((p, i) => `<option value="${p.n ?? `i${i}`}">${entryLabel(p, L)} — ${esc(p.when)}: ${esc(L.role === 'pitcher' ? `${p.batter}, ` : '')}${esc(p.event)}</option>`).join('');
+  const saved = state.sel[k];
+  const want = saved && String(saved.player) === $(`${k}-player`).value ? String(saved.n) : '1';
+  if ([...$(`${k}-num`).options].some(o => o.value === want)) $(`${k}-num`).value = want;
+  renderLookup(k);
+}
+function renderLookup(k) {
+  const L = LOOKUP[k];
+  const player = Number($(`${k}-player`).value);
+  const entries = state.mk.plateAppearances(player, L.role);
+  const key = $(`${k}-num`).value;
+  const pa = key.startsWith('i') ? entries[Number(key.slice(1))] : entries.find(p => String(p.n) === key);
+  const name = [...state.mk.batters, ...state.mk.pitchers].find(b => b.id === player)?.name || '';
+  if (!pa) { $(`${k}-body`).innerHTML = ''; return; }
+  state.sel[k] = { player, n: key };
   const params = new URLSearchParams(location.hash.slice(1));
-  params.set('pa', `${batter}-${key}`);
+  params.set(k, `${player}-${key}`);
   history.replaceState(null, '', `#${params}`);
-  const cls = k => ({ Ball: 'dim', Strike: '', Foul: '', 'In play': '' }[k] ?? '');
-  $('pa-body').innerHTML = `
+  const what = pa.n ? `${ord(pa.n)} ${L.noun}` : pa.relieved ? `relieved during this plate appearance (by ${pa.nextPitcher})` : `interrupted ${L.noun}`;
+  const who = L.role === 'pitcher' ? `${esc(pa.batter)} batting` : `vs ${esc(pa.pitcher)}`;
+  const change = L.role === 'pitcher' && pa.entered ? `<div class="dim">Came in during this plate appearance, replacing ${esc(pa.prevPitcher)}: only his pitches are listed.</div>`
+    : L.role === 'pitcher' && pa.relieved ? `<div class="dim">${esc(pa.nextPitcher)} finished this plate appearance and is charged with it; only ${esc(name)}'s pitches are listed.</div>` : '';
+  $(`${k}-body`).innerHTML = `
     <div class="result-card">
-      <div class="label">${esc(name)} — ${pa.n ? `${ord(pa.n)} plate appearance` : 'interrupted plate appearance'} · ${esc(pa.when)} · ${pa.outsBefore ?? 0} out${pa.outsBefore === 1 ? '' : 's'} · vs ${esc(pa.pitcher)}</div>
+      <div class="label">${esc(name)} — ${what} · ${esc(pa.when)} · ${pa.outsBefore ?? 0} out${pa.outsBefore === 1 ? '' : 's'} · ${who}</div>
       <div class="big">${esc(pa.event)}</div>
-      <div class="dim">${esc(pa.description)}</div>
+      <div class="dim">${esc(pa.description)}</div>${change}
     </div>
-    <table class="mkt-table"><tbody>${pa.results.map(([k, v, note]) => `<tr><th>${esc(k)}</th><td><strong>${esc(v)}</strong></td><td class="dim">${esc(note || '')}</td></tr>`).join('')}</tbody></table>
-    <h3>Pitches</h3>
+    <table class="mkt-table"><tbody>${pa.results.map(([a, v, note]) => `<tr><th>${esc(a)}</th><td><strong>${esc(v)}</strong></td><td class="dim">${esc(note || '')}</td></tr>`).join('')}</tbody></table>
+    <h3>Pitches${L.role === 'pitcher' ? ` by ${esc(name)}` : ''}</h3>
     <table class="mkt-table num props"><thead><tr><th>#</th><th>Result</th><th>Call</th><th>Pitch</th><th>MPH</th><th>Count after</th></tr></thead><tbody>
-      ${pa.pitches.map((p, i) => `<tr${p.automatic ? ' class="dim"' : ''}><td>${i + 1}</td><td><strong class="${cls(p.kind)}">${esc(p.kind)}</strong></td><td>${esc(p.desc)}${p.automatic ? ' (not counted)' : ''}</td>
+      ${pa.pitches.map((p, i) => `<tr${p.automatic ? ' class="dim"' : ''}><td>${i + 1}</td><td><strong>${esc(p.kind)}</strong></td><td>${esc(p.desc)}${p.automatic ? ' (not counted)' : ''}</td>
         <td>${esc(p.type)}</td><td>${p.speed ? p.speed.toFixed(1) : ''}</td><td>${esc(p.count)}</td></tr>`).join('') || '<tr><td colspan="6" class="dim">No pitches (e.g. an automatic intentional walk).</td></tr>'}
     </tbody></table>
-    <h3>All plate appearances: ${esc(name)}</h3>
-    <table class="mkt-table num props"><thead><tr><th>PA</th><th>Inning</th><th>Pitcher</th><th>Result</th><th>Pitches</th><th>RBI</th></tr></thead><tbody>
-      ${pas.map((p, i) => `<tr class="${p === pa ? 'hl' : ''} pa-row" data-key="${p.n ?? `i${i}`}" style="cursor:pointer">
-        <td>${p.n ? ord(p.n) : '<span class="dim">interrupted</span>'}</td><td>${esc(p.when)}</td><td>${esc(p.pitcher)}</td><td>${esc(p.event)}</td>
-        <td>${p.pitches.filter(x => !x.automatic).length}</td><td>${p.rbi}</td></tr>`).join('')}
+    <h3>All ${L.role === 'pitcher' ? 'batters faced' : 'plate appearances'}: ${esc(name)}</h3>
+    <table class="mkt-table num props"><thead><tr><th>${L.short}</th><th>Inning</th><th>${L.role === 'pitcher' ? 'Batter' : 'Pitcher'}</th><th>Result</th><th>Pitches</th><th>RBI</th></tr></thead><tbody>
+      ${entries.map((p, i) => `<tr class="${p === pa ? 'hl' : ''} ${k}-row" data-key="${p.n ?? `i${i}`}" style="cursor:pointer">
+        <td>${p.n ? ord(p.n) : `<span class="dim">${p.relieved ? 'relieved' : 'interrupted'}</span>`}</td><td>${esc(p.when)}</td><td>${esc(L.role === 'pitcher' ? p.batter : p.pitcher)}</td>
+        <td>${esc(p.event)}</td><td>${p.pitches.filter(x => !x.automatic).length}</td><td>${p.rbi}</td></tr>`).join('')}
     </tbody></table>
-    <p class="dim small">Plate appearances are numbered as in the box score. If the inning ended during a plate appearance (a runner
-      caught stealing or picked off), it isn't numbered and bets on it are void; the batter starts again next inning.</p>`;
-  for (const tr of document.querySelectorAll('.pa-row')) {
-    tr.addEventListener('click', () => { $('pa-num').value = tr.dataset.key; renderPa(); });
+    <p class="dim small">${L.role === 'pitcher'
+      ? 'Batters faced are numbered as in the box score. A plate appearance during which he was relieved is listed but not numbered (the new pitcher is charged with it); interrupted ones (the inning ended mid plate appearance) are void.'
+      : 'Plate appearances are numbered as in the box score. If the inning ended during a plate appearance (a runner caught stealing or picked off), it isn\'t numbered and bets on it are void; the batter starts again next inning.'}</p>`;
+  for (const tr of document.querySelectorAll(`.${k}-row`)) {
+    tr.addEventListener('click', () => { $(`${k}-num`).value = tr.dataset.key; renderLookup(k); });
   }
 }
 

@@ -212,15 +212,42 @@
       if (c === 'H') return 'Hit by pitch';
       return d || 'Other';
     };
-    function plateAppearances(batterId) {
+    // Who threw each pitch: a pitching change can happen during a plate appearance ("Pitching Change: X replaces Y"),
+    // and the pitches before it belong to the pitcher who was replaced.
+    const pitchBy = new Map();   // playEvent -> pitcher id
+    const onMound = {};          // fielding team id -> current pitcher
+    for (const p of plays) {
+      const ft = fieldTeam(p).id;
+      let cur = onMound[ft] ?? p.matchup?.pitcher?.id;
+      for (const e of p.playEvents || []) {
+        if (e.details?.eventType === 'pitching_substitution' && e.player?.id) cur = e.player.id;
+        if (e.isPitch) pitchBy.set(e, cur);
+      }
+      onMound[ft] = p.matchup?.pitcher?.id ?? cur;
+    }
+
+    // role 'batter': a batter's plate appearances. role 'pitcher': the batters a pitcher faced (with only his pitches).
+    function plateAppearances(playerId, role = 'batter') {
       const out = [];
       let n = 0;
       for (const p of plays) {
-        if (p.matchup?.batter?.id !== batterId || p.result?.type !== 'atBat') continue;
+        if (p.result?.type !== 'atBat') continue;
+        const allPitches = (p.playEvents || []).filter(e => e.isPitch);
+        const charged = p.matchup?.pitcher?.id;
+        let relieved = false, entered = false;
+        if (role === 'batter') {
+          if (p.matchup?.batter?.id !== playerId) continue;
+        } else {
+          const mine = allPitches.some(e => pitchBy.get(e) === playerId);
+          if (charged !== playerId && !mine) continue;
+          relieved = charged !== playerId;                                    // he left during this plate appearance
+          entered = charged === playerId && allPitches.some(e => pitchBy.get(e) !== playerId);   // he came in during it
+        }
+        const batterId = p.matchup?.batter?.id;
         const et = p.result.eventType || '';
         const interrupted = INTERRUPTED.test(et);
-        if (!interrupted) n++;
-        const pitchesAll = (p.playEvents || []).filter(e => e.isPitch);
+        if (!interrupted && !relieved) n++;
+        const pitchesAll = role === 'pitcher' ? allPitches.filter(e => pitchBy.get(e) === playerId) : allPitches;
         const pitches = pitchesAll.map(e => ({
           kind: pitchKind(e), desc: e.details?.description || '', type: e.details?.type?.description || '',
           speed: e.pitchData?.startSpeed, count: e.count ? `${e.count.balls}-${e.count.strikes}` : '',
@@ -228,14 +255,17 @@
         }));
         const counted = pitches.filter(x => !x.automatic);
         const me = (p.runners || []).filter(r => r.details?.runner?.id === batterId && r.movement?.originBase == null);
+        const fullPitches = allPitches.map(e => ({ kind: pitchKind(e) }));
         const batterOut = me.some(r => r.movement?.isOut);
         const batterSafe = me.some(r => !r.movement?.isOut && r.movement?.end);
         const hit = HITS.has(et), ibb = et === 'intent_walk';
-        const inPlay = pitches.length && pitches[pitches.length - 1].kind === 'In play';
+        const inPlay = fullPitches.length && fullPitches[fullPitches.length - 1].kind === 'In play';
         const void_ = interrupted ? 'Void (plate appearance not completed)' : null;
         const yn = (b, why) => void_ || (b ? `Yes${why ? ` (${why})` : ''}` : 'No');
         out.push({
-          n: interrupted ? null : n, interrupted, inning: p.about.inning, half: p.about.halfInning, when: when(p),
+          n: interrupted || relieved ? null : n, interrupted, relieved, entered, batter: nameOf(batterId),
+          prevPitcher: entered ? nameOf(pitchBy.get(allPitches.find(e => pitchBy.get(e) !== playerId))) : '',
+          nextPitcher: relieved ? nameOf(charged) : '', inning: p.about.inning, half: p.about.halfInning, when: when(p),
           pitcher: nameOf(p.matchup?.pitcher?.id), event: p.result.event, eventType: et, description: p.result.description,
           rbi: n0(p.result.rbi), outsBefore: Math.max(0, n0(p.count?.outs) - (p.runners || []).filter(r => r.movement?.isOut).length), pitches,
           results: interrupted ? [['All plate appearance markets', void_, `The inning ended during the plate appearance: ${p.result.event}.`]] : [
@@ -245,8 +275,14 @@
             ['In-play out', ibb ? 'Void (intentional walk)' : yn(inPlay && !hit && batterOut), 'Out on a ball put in play (caught, forced or tagged out).'],
             ['Strikeout', ibb ? 'Void (intentional walk)' : /^strikeout/.test(et) && batterSafe ? 'No (reached on a dropped third strike)' : yn(/^strikeout/.test(et)), ''],
             ['Walk', yn(et === 'walk' || ibb, ibb && 'intentional walk'), 'Intentional walks count.'],
-            ['Pitch count', ibb && !counted.length ? 'Void (intentional walk)' : String(counted.length), counted.length !== pitches.length ? `${pitches.length - counted.length} automatic ball/strike (pitch clock) not counted.` : 'Pitches thrown in the plate appearance.'],
-            ['Result of first pitch', counted[0] ? counted[0].kind : '—', counted[0] ? `${counted[0].desc}${counted[0].type ? ` (${counted[0].type})` : ''}` : ''],
+            ['Pitch count', ibb && !counted.length ? 'Void (intentional walk)' : String(counted.length), [
+              role === 'pitcher' && (entered || relieved)
+                ? `Pitches by this pitcher only; the plate appearance had ${allPitches.length} in all (pitching change during it).`
+                : 'Pitches thrown in the plate appearance.',
+              counted.length !== pitches.length ? `${pitches.length - counted.length} automatic ball/strike (pitch clock) not counted.` : '',
+            ].filter(Boolean).join(' ')],
+            ['Result of first pitch', counted[0] ? counted[0].kind : '—', counted[0] ? `${counted[0].desc}${counted[0].type ? ` (${counted[0].type})` : ''}${
+              role === 'pitcher' && entered ? `. This is his first pitch; the plate appearance's first pitch was thrown by ${nameOf(pitchBy.get(allPitches[0]))} (${pitchKind(allPitches[0])}).` : ''}` : ''],
             ['RBI', String(n0(p.result.rbi)), ''],
           ],
         });

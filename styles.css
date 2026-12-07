@@ -152,3 +152,21 @@ tr.hl td { background: var(--hl); }
 .drive { overflow-x: auto; }
 
 #game-filter { flex: 0 1 200px; }
+
+/* ---------- market results ---------- */
+.drive-mkt { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 6px 12px; border-top: 1px dashed var(--border); font-size: .85rem; color: var(--muted); }
+.drive-mkt strong { color: var(--text); }
+.markets { margin-top: 28px; }
+.markets h2 { font-size: 1.25rem; margin: 0 0 4px; }
+.markets h3 { font-size: 1rem; margin: 20px 0 6px; }
+.markets h3 .dim { font-weight: normal; font-size: .85rem; }
+.mkt-table { background: var(--card); border: 1px solid var(--border); border-radius: 10px; border-collapse: separate; border-spacing: 0; width: 100%; font-size: .9rem; }
+.mkt-table th, .mkt-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: normal; vertical-align: top; }
+.mkt-table tr:last-child th, .mkt-table tr:last-child td { border-bottom: none; }
+.mkt-table tbody th { font-weight: 600; width: 30%; }
+.mkt-table.num td { font-variant-numeric: tabular-nums; }
+.mkt-table thead th { position: static; font-size: .8rem; color: var(--muted); }
+.table-wrap-x { overflow-x: auto; }
+.race-form { margin: 8px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.race-form input { width: 70px; }
+.small { font-size: .8rem; }

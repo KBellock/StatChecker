@@ -72,6 +72,30 @@ by a few yards on plays with fumbles or penalties.
 
 `football.js` is shared by both football pages; each page sets `window.FOOTBALL` (data source, parser, link format).
 
+## Market results (NFL and NCAA game pages)
+
+At the bottom of each football game page, `markets.js` settles team-level betting markets from ESPN's game data,
+following the sportsbook's football house rules:
+
+- **Score by period** (Q1–Q4, OT, halves, regulation, full game) for moneyline, spread, total and team-total markets
+  of any period. Quarter, 1st half and regulation exclude OT; 2nd half and full game include it.
+- **Game result:** 2-way and 3-way moneyline (NFL regular season settles after OT; NFL postseason and all NCAA games at
+  the end of regulation), overtime yes/no, winning margin, correct score, total points, double result (HT/FT),
+  highest/lowest scoring half and quarter (dead heat on ties).
+- **Scoring:** first/last team to score, first team to score wins, defensive/special teams TD, safety, extra point
+  missed, 2-pt conversion attempted/successful, field goal missed, touchdowns; race to X points for the game,
+  either half or any quarter.
+- **Firsts:** first offensive play (a sack is a pass in the NFL and a rush in the NCAA), first punt, first field goal,
+  first turnover (interceptions and fumbles lost), first accepted penalty, offensive score on the first drive.
+- **Each quarter/half:** team to score in / win / lead after every quarter and both halves.
+- **Team rushing/passing yards** by quarter and half (passing yards are completions; sack yards don't reduce them).
+- **Each drive** shows its "Result of drive" category (Offensive TD / Field Goal Attempt / Punt / Other / Void),
+  whether it made a new first down (TDs count, per the house rules), the furthest yard line reached, and team
+  rushing/passing yards on the drive.
+
+Checked against ESPN's box scores for 30 NFL and 50 college games: scoring order, extra points and field goals match
+every game; turnovers match 151 of 158 team totals; first downs are within one in nearly all games.
+
 ## Hosting on GitHub Pages
 
 1. Push this folder to a GitHub repository.

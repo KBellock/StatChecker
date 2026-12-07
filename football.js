@@ -6,6 +6,7 @@ const CFG = Object.assign({
   scoreboardParams: '',          // e.g. '&groups=80&limit=300' for all FBS games
   espnPath: 'nfl',               // espn.com/<path>/game/_/gameId/…
   nflLinks: true,                // accept nfl.com game links
+  league: 'nfl',                 // 'nfl' or 'ncaaf': which house rules apply to the market results
   linkExample: 'https://www.nfl.com/games/chiefs-at-rams-2026-reg-13',
 }, window.FOOTBALL || {});
 const API = CFG.api;
@@ -196,9 +197,16 @@ async function loadGame(id, resetFilters) {
   try {
     const data = await getJson(`${API}/summary?event=${encodeURIComponent(id)}`);
     state.game = parseGame(id, data);
+    try {
+      state.markets = window.Markets ? window.Markets.compute(data, { league: CFG.league, parser: P }) : null;
+    } catch (err) {
+      console.error(err);
+      state.markets = null;
+    }
     renderHeader();
     if (resetFilters) renderFilters();
     renderDrives();
+    renderMarkets();
     setStatus(status, state.game.drives.length ? '' : 'No drives yet. The game may not have started.');
   } catch (e) {
     setStatus(status, `Couldn't load this game (${e.message}).`, true);
@@ -282,6 +290,84 @@ function renderFilters() {
 }
 
 const DASH = '<span class="dim">—</span>';
+
+// Yards to the end zone -> "opp 17", "own 35", "50", "End zone".
+function yardLine(ytz) {
+  if (ytz == null) return '—';
+  if (ytz <= 0) return 'End zone';
+  if (ytz === 50) return '50';
+  return ytz < 50 ? `opp ${ytz}` : `own ${100 - ytz}`;
+}
+
+// ---------- market results ----------
+function renderMarkets() {
+  const el = $('markets');
+  if (!el) return;
+  const m = state.markets;
+  if (!m) { el.innerHTML = ''; return; }
+  const list = (title, rows) => `
+    <h3>${esc(title)}</h3>
+    <table class="mkt-table"><tbody>${rows.map(([k, v, note]) => `
+      <tr><th>${esc(k)}</th><td><strong>${esc(v)}</strong></td><td class="dim">${esc(note || '')}</td></tr>`).join('')}</tbody></table>`;
+
+  const per = m.periods.map(p => `
+      <tr${p.ot ? ' class="dim"' : ''}><th>${esc(p.label)}</th><td>${p.a}</td><td>${p.h}</td><td>${p.total}</td>
+        <td><strong>${esc(p.winner)}</strong>${p.winner !== 'Tie' ? ` by ${p.margin}` : ''}</td></tr>`).join('');
+
+  const raceOpts = Object.entries(m.RACE_PERIODS).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('');
+  const quick = [10, 15, 20, 25, 30].map(x => { const r = m.race(x, 'GAME'); return `<td><strong>${esc(r.winner)}</strong>${r.when ? `<div class="dim">${esc(r.when)}</div>` : ''}</td>`; }).join('');
+
+  const eachHead = ['Score in every quarter', 'Win every quarter', 'Lead after every quarter', 'Score in both halves', 'Win both halves', 'Lead at end of both halves'];
+  const each = m.rows.each.map(r => `<tr><th>${esc(r.team)}</th>${r.cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+
+  const yards = m.yardRows.map(r => `<tr><th>${esc(r.label)}</th>${r.cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+
+  el.innerHTML = `
+    <h2>Market results</h2>
+    <p class="dim">Settled from ESPN's play-by-play using the sportsbook's football house rules. Always confirm against the official
+      result before grading anything.</p>
+    ${m.rows.notes.map(n => `<p class="status error">${esc(n)}</p>`).join('')}
+
+    <h3>Score by period <span class="dim">(moneyline, spread, totals and team totals for any period)</span></h3>
+    <table class="mkt-table num"><thead><tr><th></th><th>${esc(m.away.abbr)}</th><th>${esc(m.home.abbr)}</th><th>Total</th><th>Result</th></tr></thead>
+      <tbody>${per}</tbody></table>
+    <p class="dim small">Quarter, 1st half and regulation markets exclude overtime; 2nd half and full-game markets include it.</p>
+
+    ${list('Game result', m.rows.game)}
+    ${list('Scoring', m.rows.scoring)}
+
+    <h3>Race to X points</h3>
+    <table class="mkt-table num"><thead><tr><th>Game</th>${[10, 15, 20, 25, 30].map(x => `<th>${x}</th>`).join('')}</tr></thead>
+      <tbody><tr><th>First to reach</th>${quick}</tr></tbody></table>
+    <form id="race-form" class="race-form">
+      Race to <input id="race-x" type="number" min="1" value="7"> points in
+      <select id="race-period">${raceOpts}</select>
+      <button type="submit" class="secondary">Check</button>
+      <span id="race-result"></span>
+    </form>
+
+    ${list('Firsts', m.rows.firsts)}
+
+    <h3>Team to … in each quarter / half <span class="dim">(regulation only)</span></h3>
+    <div class="table-wrap-x"><table class="mkt-table num"><thead><tr><th></th>${eachHead.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${each}</tbody></table></div>
+
+    <h3>Team rushing / passing yards by period</h3>
+    <div class="table-wrap-x"><table class="mkt-table num"><thead><tr><th></th>${m.yardCols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+      <tbody>${yards}</tbody></table></div>
+    <p class="dim small">Passing yards are completions (sack yards don't reduce them).
+      ${CFG.league === 'ncaaf' ? 'Rushing includes sacks (college scoring). ' : ''}*2nd half includes OT.
+      Added up from the play-by-play, so totals can differ by a few yards from the official box score.</p>`;
+
+  $('race-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const x = parseInt($('race-x').value, 10);
+    if (!x) return;
+    const r = m.race(x, $('race-period').value);
+    $('race-result').innerHTML = r.winner === 'Neither' ? '<strong>Neither team</strong>'
+      : `<strong>${esc(r.winner)}</strong> <span class="dim">(${esc(r.when)})</span>`;
+  });
+}
 const tdInt = (td, int) => `${td ? `, ${td} TD` : ''}${int ? `, ${int} INT` : ''}`;
 const passCell = s => (s.att ? `${s.cmp}/${s.att}, ${s.yds} yds${tdInt(s.td, s.int)}` : DASH);
 const rushCell = s => (s.att || s.yds
@@ -315,6 +401,15 @@ function renderDrives() {
     const playsHtml = showPlays ? `
       <ol class="plays">${d.plays.map(p => `<li><span class="dim">${esc(periodText(p.period))} ${esc(p.clock)}${p.dd ? ' · ' + esc(p.dd) : ''}</span> ${esc(p.text)}</li>`).join('')}</ol>` : '';
     const score = d.score ? `${esc(g.away.abbr)} ${esc(d.score.away)} – ${esc(g.home.abbr)} ${esc(d.score.home)}` : '';
+    const dm = state.markets?.driveMarkets?.[d.n - 1];
+    const teamRush = d.players.reduce((n, p) => n + p.rush.yds, 0), teamPass = d.players.reduce((n, p) => n + p.pass.yds, 0);
+    const mkt = dm ? `
+        <div class="drive-mkt">
+          <span>Result of drive: <strong>${esc(dm.category)}</strong></span>
+          <span>New 1st down: <strong>${esc(dm.firstDown)}</strong></span>
+          <span>Furthest: <strong>${esc(yardLine(dm.furthest))}</strong></span>
+          <span>Team rushing <strong>${teamRush}</strong> · passing <strong>${teamPass}</strong> yds</span>
+        </div>` : '';
     return `
       <article class="drive">
         <div class="drive-head">
@@ -323,7 +418,7 @@ function renderDrives() {
           <span class="result ${d.result.cls}">${esc(d.result.label)}</span>
           <span class="dim">${esc(periodText(d.period))} ${esc(d.clock)} · start ${esc(d.startAt || '')} · ${esc(d.summary || '')}</span>
           <span class="score">${score}</span>
-        </div>
+        </div>${mkt}
         ${rows ? `<table class="drive-table">
           <thead><tr><th>Player</th><th>Passing</th><th>Rushing</th><th>Receiving</th></tr></thead>
           <tbody>${rows}</tbody></table>` : '<div class="dim none">No passing, rushing or receiving plays.</div>'}

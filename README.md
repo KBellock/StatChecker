@@ -15,17 +15,22 @@ Answers "what was the Nth made field goal of this game, and was it a 2 or a 3?"
 
 The answer shows 2-POINTER / 3-POINTER, the player, the quarter and clock, the play description and the score.
 The table below lists every made field goal in order. Links can be shared: the URL keeps the game and the number,
-e.g. `.../#game=0022600312&fg=12`.
+e.g. `.../#game=401937096&fg=12`.
 
 ### How it works
 
-It's a static page (no server). Your browser loads the same public JSON that nba.com's play-by-play page uses:
+It's a static page (no server). nba.com's data feed refuses requests from other websites, so the page uses ESPN's
+public NBA feed, which allows them:
 
-- Schedule: `cdn.nba.com/static/json/staticData/scheduleLeagueV2_1.json`
-- Play-by-play: `cdn.nba.com/static/json/liveData/playbyplay/playbyplay_<gameId>.json`
+- Games: `site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=YYYYMMDD`
+- Play-by-play: `site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=<id>`
 
-A "made field goal" is any play with `isFieldGoal = 1` and `shotResult = Made`. Free throws are not counted.
-A shot is a 3-pointer when its `actionType` is `3pt`.
+A "made field goal" is any made shot that isn't a free throw; it's a 3-pointer when the shot was worth 3.
+Checked against the official box scores for every game of Dec 1–6, 2026: made field goals and made 3-pointers
+matched for all 66 team totals.
+
+Pasting an nba.com link works too: nba.com game IDs don't include the date, so the page reads the two teams from the
+link and opens their most recent game (searching back 45 days).
 
 ## NFL Drive Results
 

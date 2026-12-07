@@ -1,19 +1,19 @@
 // NBA Field Goal Checker
-// Reads NBA.com's public JSON feeds (the same ones the nba.com play-by-play page uses).
+// Uses ESPN's public NBA feed, which (unlike nba.com's) allows browser access from other websites.
 
-const SCHEDULE_URLS = [
-  'https://cdn.nba.com/static/json/staticData/scheduleLeagueV2_1.json',
-  'https://cdn.nba.com/static/json/staticData/scheduleLeagueV2.json',
-];
-const PBP_URL = id => `https://cdn.nba.com/static/json/liveData/playbyplay/playbyplay_${id}.json`;
-const BOX_URL = id => `https://cdn.nba.com/static/json/liveData/boxscore/boxscore_${id}.json`;
-const DAYS_BACK = 7;
+const API = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
+const DAYS_BACK = 7;        // game list: today and the 7 days before
+const LINK_SEARCH_DAYS = 45; // how far back to look for a pasted nba.com link's game
+
+// nba.com team codes that differ from ESPN's
+const NBA_TO_ESPN = { WAS: 'WSH', NYK: 'NY', GSW: 'GS', NOP: 'NO', SAS: 'SA', UTA: 'UTAH' };
 
 const $ = id => document.getElementById(id);
 
 const state = {
-  games: [],          // recent games from the schedule
-  game: null,         // selected game summary {gameId, away, home, ...}
+  games: [],          // recent games {id, date, state, statusText, away, home}
+  gamesLoaded: null,  // promise for the game list
+  game: null,         // selected game
   made: [],           // made field goals, in game order
 };
 
@@ -29,16 +29,6 @@ function etDateString(d) {
 function ordinal(n) {
   const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
-}
-
-function clockText(iso) {
-  // "PT11M48.00S" -> "11:48", "PT00M05.30S" -> "0:05.3"
-  const m = /PT(\d+)M([\d.]+)S/.exec(iso || '');
-  if (!m) return iso || '';
-  const min = parseInt(m[1], 10);
-  const sec = parseFloat(m[2]);
-  if (min === 0 && sec < 60 && sec % 1 !== 0) return `0:${sec.toFixed(1).padStart(4, '0')}`;
-  return `${min}:${String(Math.floor(sec)).padStart(2, '0')}`;
 }
 
 function periodText(p) {
@@ -74,49 +64,44 @@ function setStatus(el, msg, isError = false) {
 
 // ---------- game list ----------
 
-async function loadSchedule() {
-  let lastErr;
-  for (const url of SCHEDULE_URLS) {
-    try { return await getJson(url); } catch (e) { lastErr = e; }
-  }
-  throw lastErr;
+function gameFromEvent(ev) {
+  const comp = ev.competitions[0];
+  const team = ha => {
+    const c = comp.competitors.find(x => x.homeAway === ha);
+    return { id: c.team.id, tricode: c.team.abbreviation, name: c.team.displayName, score: c.score };
+  };
+  return {
+    id: ev.id,
+    date: etDateString(new Date(ev.date)),
+    time: ev.date,
+    state: ev.status.type.state,          // pre | in | post
+    statusText: ev.status.type.shortDetail,
+    away: team('away'),
+    home: team('home'),
+  };
 }
 
-function teamLabel(t) {
-  return { tricode: t.teamTricode, name: `${t.teamCity} ${t.teamName}`.trim(), score: t.score };
+async function gamesOnDays(daysAgoFrom, daysAgoTo) {
+  const dates = [];
+  for (let i = daysAgoFrom; i <= daysAgoTo; i++) {
+    dates.push(etDateString(new Date(Date.now() - i * 864e5)).replaceAll('-', ''));
+  }
+  const days = await Promise.all(dates.map(d =>
+    getJson(`${API}/scoreboard?dates=${d}`).then(r => r.events || [], () => [])));
+  return days.flat().map(gameFromEvent);
 }
 
 async function loadGames() {
   const status = $('games-status');
   try {
-    const data = await loadSchedule();
-    const today = etDateString(new Date());
-    const start = etDateString(new Date(Date.now() - DAYS_BACK * 864e5));
-    const games = [];
-    for (const day of data.leagueSchedule.gameDates) {
-      for (const g of day.games) {
-        const date = (g.gameDateEst || '').slice(0, 10);
-        if (date < start || date > today) continue;
-        if (!g.homeTeam?.teamTricode || !g.awayTeam?.teamTricode) continue;
-        games.push({
-          gameId: g.gameId,
-          gameCode: g.gameCode,
-          date,
-          status: g.gameStatus,           // 1 = scheduled, 2 = live, 3 = final
-          statusText: g.gameStatusText,
-          away: teamLabel(g.awayTeam),
-          home: teamLabel(g.homeTeam),
-          label: g.gameLabel,
-        });
-      }
-    }
-    games.sort((a, b) => b.date.localeCompare(a.date) || a.gameId.localeCompare(b.gameId));
-    state.games = games;
-    setStatus(status, games.length ? '' : 'No games in the last 7 days.');
+    const games = await gamesOnDays(0, DAYS_BACK);
+    const seen = new Set();
+    state.games = games.filter(g => !seen.has(g.id) && seen.add(g.id))
+      .sort((a, b) => b.date.localeCompare(a.date) || a.time.localeCompare(b.time));
+    setStatus(status, state.games.length ? '' : "Couldn't load any games for the last 7 days. You can still paste a game link above.", !state.games.length);
     renderGames();
   } catch (e) {
-    setStatus(status,
-      `Couldn't load the NBA schedule (${e.message}). You can still paste an nba.com game link above.`, true);
+    setStatus(status, `Couldn't load games (${e.message}). You can still paste a game link above.`, true);
   }
 }
 
@@ -135,12 +120,12 @@ function renderGames() {
   for (const [date, games] of byDate) {
     html.push(`<div class="date-group"><h2>${esc(prettyDate(date))}</h2><div class="game-grid">`);
     for (const g of games) {
-      const showScore = g.status !== 1;
+      const showScore = g.state !== 'pre';
       html.push(`
-        <button class="game-card" data-id="${esc(g.gameId)}">
+        <button class="game-card" data-id="${esc(g.id)}">
           <div class="row"><span class="team">${esc(g.away.tricode)}</span><span>${showScore ? esc(g.away.score) : ''}</span></div>
           <div class="row"><span class="team">@ ${esc(g.home.tricode)}</span><span>${showScore ? esc(g.home.score) : ''}</span></div>
-          <div class="meta">${esc(g.statusText)}${g.label ? ' · ' + esc(g.label) : ''}</div>
+          <div class="meta">${esc(g.statusText)}</div>
         </button>`);
     }
     html.push('</div></div>');
@@ -149,90 +134,108 @@ function renderGames() {
     (state.games.length ? '<p class="status">No games match that filter.</p>' : '');
 }
 
-// ---------- selected game ----------
+// ---------- pasted links ----------
+// ESPN: …/gameId/401937096   nba.com: …/game/phx-vs-hou-0022601205
+async function resolveLink(text) {
+  const espn = /gameId[/=](\d+)/.exec(text) || /^\s*(\d{9})\s*$/.exec(text);
+  if (espn) return { id: espn[1] };
 
-function parseGameId(text) {
-  const m = /(\d{10})/.exec(text || '');
-  return m ? m[1] : null;
+  const nba = /game\/([a-z]{2,4})-vs-([a-z]{2,4})-(\d{10})/i.exec(text);
+  if (!nba) return { error: "Couldn't read that link. Paste a link like https://www.nba.com/game/phx-vs-hou-0022601205" };
+  const codes = [nba[1], nba[2]].map(c => NBA_TO_ESPN[c.toUpperCase()] || c.toUpperCase());
+  const isMatch = g => codes.includes(g.away.tricode) && codes.includes(g.home.tricode);
+
+  // nba.com game IDs don't include the date, so look for the most recent game between the two teams.
+  await state.gamesLoaded;
+  let matches = state.games.filter(isMatch);
+  for (let from = DAYS_BACK + 1; !matches.length && from <= LINK_SEARCH_DAYS; from += 8) {
+    matches = (await gamesOnDays(from, from + 7)).filter(isMatch);
+  }
+  matches.sort((a, b) => b.time.localeCompare(a.time));
+  const played = matches.filter(g => g.state !== 'pre');
+  const pick = played[0] || matches[0];
+  if (!pick) return { error: `Couldn't find a ${codes.join(' vs ')} game in the last ${LINK_SEARCH_DAYS} days.` };
+  return { id: pick.id, note: `Showing the most recent ${pick.away.tricode} @ ${pick.home.tricode} game (${prettyDate(pick.date)}).` };
 }
 
-async function openGame(gameId, fgNumber, push = true) {
+// ---------- selected game ----------
+
+async function openGame(gameId, fgNumber, push = true, note = '') {
   const hash = `#game=${gameId}${fgNumber ? `&fg=${fgNumber}` : ''}`;
   if (push && location.hash !== hash) history.pushState(null, '', hash);
   $('games-view').hidden = true;
   $('game-view').hidden = false;
   $('result').innerHTML = '';
   $('fg-rows').innerHTML = '';
-
-  let g = state.games.find(x => x.gameId === gameId);
-  if (!g) g = await gameFromBoxscore(gameId);
-  state.game = g;
-  renderGameHeader();
-
-  // scope options
-  const sel = $('scope-select');
-  sel.innerHTML = `<option value="">Both teams (game total)</option>` +
-    (g ? `<option value="${esc(g.away.tricode)}">${esc(g.away.tricode)} only</option>
-          <option value="${esc(g.home.tricode)}">${esc(g.home.tricode)} only</option>` : '');
+  $('game-header').innerHTML = '';
+  state.game = { id: gameId };
+  state.made = [];
 
   if (fgNumber) $('fg-input').value = fgNumber;
-  await loadPlayByPlay(gameId);
+  await loadPlayByPlay(gameId, true);
+  if (note) $('game-header').insertAdjacentHTML('beforeend', `<div class="meta">${esc(note)}</div>`);
   if (fgNumber) showResult();
   $('fg-input').focus();
 }
 
-async function gameFromBoxscore(gameId) {
-  // Used when a game is opened by link and isn't in the 7-day list.
-  try {
-    const { game } = await getJson(BOX_URL(gameId));
-    const t = x => ({ tricode: x.teamTricode, name: `${x.teamCity} ${x.teamName}`, score: x.score });
-    return {
-      gameId, gameCode: game.gameCode, date: (game.gameEt || '').slice(0, 10),
-      status: game.gameStatus, statusText: game.gameStatusText, away: t(game.awayTeam), home: t(game.homeTeam),
-    };
-  } catch {
-    return null;
-  }
-}
-
-function nbaGameUrl(g) {
-  if (!g) return null;
-  return `https://www.nba.com/game/${g.away.tricode.toLowerCase()}-vs-${g.home.tricode.toLowerCase()}-${g.gameId}/play-by-play`;
-}
-
 function renderGameHeader() {
   const g = state.game;
-  const el = $('game-header');
-  if (!g) {
-    el.innerHTML = `<div class="title">Game ${esc(location.hash.match(/\d{10}/)?.[0] || '')}</div>`;
-    return;
-  }
-  const score = g.status !== 1 ? `${g.away.score} – ${g.home.score}` : '';
-  el.innerHTML = `
+  const score = g.state !== 'pre' ? `${g.away.score} – ${g.home.score}` : '';
+  $('game-header').innerHTML = `
     <div class="title">${esc(g.away.name)} @ ${esc(g.home.name)} ${score ? '&nbsp; ' + esc(score) : ''}</div>
     <div class="meta">${g.date ? esc(prettyDate(g.date)) + ' · ' : ''}${esc(g.statusText || '')}
-      · <a href="${esc(nbaGameUrl(g))}" target="_blank" rel="noopener">Open on nba.com</a></div>`;
+      · <a href="https://www.espn.com/nba/playbyplay/_/gameId/${esc(g.id)}" target="_blank" rel="noopener">ESPN play-by-play</a></div>`;
 }
 
-async function loadPlayByPlay(gameId) {
+function renderScopeOptions() {
+  const g = state.game;
+  const sel = $('scope-select');
+  const prev = sel.value;
+  sel.innerHTML = `<option value="">Both teams (game total)</option>
+    <option value="${esc(g.away.tricode)}">${esc(g.away.tricode)} only</option>
+    <option value="${esc(g.home.tricode)}">${esc(g.home.tricode)} only</option>`;
+  if ([g.away.tricode, g.home.tricode].includes(prev)) sel.value = prev;
+}
+
+async function loadPlayByPlay(gameId, firstLoad = false) {
   const status = $('game-status');
   setStatus(status, 'Loading play-by-play…');
   try {
-    const data = await getJson(PBP_URL(gameId));
-    const actions = [...data.game.actions].sort((a, b) =>
-      (a.orderNumber ?? a.actionNumber) - (b.orderNumber ?? b.actionNumber));
+    const data = await getJson(`${API}/summary?event=${encodeURIComponent(gameId)}`);
+    const comp = data.header.competitions[0];
+    const team = ha => {
+      const c = comp.competitors.find(x => x.homeAway === ha);
+      return { id: c.team.id, tricode: c.team.abbreviation, name: c.team.displayName, score: c.score };
+    };
+    state.game = {
+      id: gameId,
+      date: comp.date ? etDateString(new Date(comp.date)) : '',
+      state: comp.status?.type?.state,
+      statusText: comp.status?.type?.shortDetail,
+      away: team('away'),
+      home: team('home'),
+    };
+    renderGameHeader();
+    if (firstLoad) renderScopeOptions();
 
-    state.made = actions
-      .filter(a => a.isFieldGoal === 1 && a.shotResult === 'Made')
-      .map(a => ({
-        period: a.period,
-        clock: clockText(a.clock),
-        team: a.teamTricode,
-        player: a.playerNameI || a.playerName || '',
-        points: a.actionType === '3pt' ? 3 : 2,
-        desc: a.description,
-        scoreAway: a.scoreAway,
-        scoreHome: a.scoreHome,
+    const tricodeById = { [state.game.away.id]: state.game.away.tricode, [state.game.home.id]: state.game.home.tricode };
+    const nameById = {};
+    for (const t of data.boxscore?.players || []) {
+      for (const s of t.statistics || []) for (const a of s.athletes || []) nameById[a.athlete.id] = a.athlete.displayName;
+    }
+
+    const plays = [...(data.plays || [])].sort((a, b) => Number(a.sequenceNumber) - Number(b.sequenceNumber));
+    state.made = plays
+      .filter(p => p.shootingPlay && p.scoringPlay && !/free throw/i.test(p.type?.text || ''))
+      .map(p => ({
+        period: p.period?.number,
+        clock: p.clock?.displayValue,
+        team: tricodeById[p.team?.id] || '',
+        player: nameById[p.participants?.[0]?.athlete?.id] || (/^(.+?) makes /.exec(p.text || '')?.[1] ?? ''),
+        points: p.scoreValue === 3 ? 3 : 2,
+        desc: p.text,
+        scoreAway: p.awayScore,
+        scoreHome: p.homeScore,
       }));
 
     // running counts: game-wide and per team
@@ -245,15 +248,13 @@ async function loadPlayByPlay(gameId) {
 
     const counts = Object.entries(perTeam).map(([t, n]) => `${t} ${n}`).join(', ');
     setStatus(status, state.made.length
-      ? `${state.made.length} made field goals so far (${counts}).`
-      : 'No made field goals yet. The game may not have started.');
+      ? `${state.made.length} made field goals${state.game.state === 'post' ? '' : ' so far'} (${counts}).`
+      : state.game.state === 'pre' ? `This game hasn't started yet (${state.game.statusText}).` : 'No made field goals yet.');
     renderTable();
   } catch (e) {
     state.made = [];
     renderTable();
-    setStatus(status, e.status === 403 || e.status === 404
-      ? 'No play-by-play available for this game yet (it may not have started).'
-      : `Couldn't load play-by-play (${e.message}).`, true);
+    setStatus(status, `Couldn't load play-by-play (${e.message}).`, true);
   }
 }
 
@@ -300,7 +301,7 @@ function showResult() {
   const fg = list[n - 1];
   const cls = fg.points === 3 ? 'three' : 'two';
   const g = state.game;
-  const scoreLine = g
+  const scoreLine = g.away
     ? `${esc(g.away.tricode)} ${esc(fg.scoreAway)} – ${esc(g.home.tricode)} ${esc(fg.scoreHome)}`
     : `${esc(fg.scoreAway)} – ${esc(fg.scoreHome)}`;
 
@@ -325,16 +326,15 @@ function showResult() {
 }
 
 function updateHash(n) {
-  const id = state.game?.gameId || parseGameId(location.hash);
-  if (id) history.replaceState(null, '', `#game=${id}${n ? `&fg=${n}` : ''}`);
+  if (state.game?.id) history.replaceState(null, '', `#game=${state.game.id}${n ? `&fg=${n}` : ''}`);
 }
 
 // ---------- routing & events ----------
 
 function route() {
   const params = new URLSearchParams(location.hash.slice(1));
-  const id = parseGameId(params.get('game'));
-  if (id) {
+  const id = params.get('game');
+  if (id && /^\d+$/.test(id) && !/^00\d{8}$/.test(id)) {
     openGame(id, parseInt(params.get('fg'), 10) || null, false);
   } else {
     $('game-view').hidden = true;
@@ -347,11 +347,18 @@ $('games-list').addEventListener('click', e => {
   if (card) openGame(card.dataset.id);
 });
 $('team-filter').addEventListener('input', renderGames);
-$('link-form').addEventListener('submit', e => {
+$('link-form').addEventListener('submit', async e => {
   e.preventDefault();
-  const id = parseGameId($('link-input').value);
-  if (id) openGame(id);
-  else alert("Couldn't find a game ID in that. Paste a link like https://www.nba.com/game/was-vs-cha-0022600312/play-by-play");
+  const status = $('games-status');
+  setStatus(status, 'Finding game…');
+  try {
+    const r = await resolveLink($('link-input').value);
+    if (r.error) { setStatus(status, r.error, true); return; }
+    setStatus(status, '');
+    openGame(r.id, null, true, r.note);
+  } catch (err) {
+    setStatus(status, `Couldn't look up that game (${err.message}).`, true);
+  }
 });
 $('back-btn').addEventListener('click', () => {
   history.pushState(null, '', location.pathname);
@@ -360,11 +367,11 @@ $('back-btn').addEventListener('click', () => {
 $('fg-form').addEventListener('submit', e => { e.preventDefault(); showResult(); });
 $('scope-select').addEventListener('change', () => { renderTable(); if ($('fg-input').value) showResult(); });
 $('refresh-btn').addEventListener('click', async () => {
-  if (!state.game && !parseGameId(location.hash)) return;
-  await loadPlayByPlay(state.game?.gameId || parseGameId(location.hash));
+  if (!state.game?.id) return;
+  await loadPlayByPlay(state.game.id);
   if ($('fg-input').value) showResult();
 });
 window.addEventListener('popstate', route);
 
-loadGames();
+state.gamesLoaded = loadGames();
 route();

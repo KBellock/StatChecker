@@ -251,6 +251,13 @@ async function loadPlayByPlay(gameId, firstLoad = false) {
       ? `${state.made.length} made field goals${state.game.state === 'post' ? '' : ' so far'} (${counts}).`
       : state.game.state === 'pre' ? `This game hasn't started yet (${state.game.statusText}).` : 'No made field goals yet.');
     renderTable();
+    try {
+      state.mk = window.NBAMarkets ? window.NBAMarkets.compute(data) : null;
+    } catch (err) {
+      console.error(err);
+      state.mk = null;
+    }
+    renderMarkets(firstLoad);
   } catch (e) {
     state.made = [];
     renderTable();
@@ -327,6 +334,111 @@ function showResult() {
 
 function updateHash(n) {
   if (state.game?.id) history.replaceState(null, '', `#game=${state.game.id}${n ? `&fg=${n}` : ''}`);
+}
+
+// ---------- market results & player props ----------
+
+const DASH = '<span class="dim">—</span>';
+
+function renderMarkets(firstLoad) {
+  const el = $('markets'), pel = $('props');
+  const m = state.mk;
+  if (!m) { el.innerHTML = ''; pel.innerHTML = ''; return; }
+  const list = (title, rows) => `
+    <h3>${esc(title)}</h3>
+    <table class="mkt-table"><tbody>${rows.map(([k, v, note]) => `
+      <tr><th>${esc(k)}</th><td><strong>${esc(v)}</strong></td><td class="dim">${esc(note || '')}</td></tr>`).join('')}</tbody></table>`;
+  const per = m.periods.map(p => `
+      <tr${p.ot ? ' class="dim"' : ''}><th>${esc(p.label)}</th><td>${p.a}</td><td>${p.h}</td><td>${p.total}</td>
+        <td><strong>${esc(p.winner)}</strong>${p.winner !== 'Tie' ? ` by ${p.margin}` : ''}</td></tr>`).join('');
+  const raceOpts = Object.entries(m.RACE_PERIODS).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('');
+  const quickX = [10, 20, 30, 50, 100];
+  const quick = quickX.map(x => { const r = m.race(x); return `<td><strong>${esc(r.winner)}</strong></td>`; }).join('');
+
+  el.innerHTML = `
+    <h2>Market results</h2>
+    <p class="dim">Settled from ESPN's play-by-play and box score using the sportsbook's basketball house rules. Always confirm
+      against the official result before grading anything.</p>
+    ${m.rows.notes.map(n => `<p class="status error">${esc(n)}</p>`).join('')}
+    <h3>Score by period <span class="dim">(moneyline, spread, totals and team totals for any period)</span></h3>
+    <table class="mkt-table num"><thead><tr><th></th><th>${esc(m.away.abbr)}</th><th>${esc(m.home.abbr)}</th><th>Total</th><th>Result</th></tr></thead>
+      <tbody>${per}</tbody></table>
+    <p class="dim small">Quarters (including the 4th) and the 1st half exclude overtime; the 2nd half and full game include it.</p>
+    ${list('Game result', m.rows.game)}
+    ${list('Scoring', m.rows.scoring)}
+    <h3>Race to X points</h3>
+    <table class="mkt-table num"><thead><tr><th>Game</th>${quickX.map(x => `<th>${x}</th>`).join('')}</tr></thead>
+      <tbody><tr><th>First to reach</th>${quick}</tr></tbody></table>
+    <form id="race-form" class="race-form">
+      Race to <input id="race-x" type="number" min="1" value="20"> points in <select id="race-period">${raceOpts}</select>
+      <button type="submit" class="secondary">Check</button> <span id="race-result"></span>
+    </form>
+    <form id="xth-form" class="race-form">
+      Team to score point number <input id="xth-x" type="number" min="1" value="100">
+      <button type="submit" class="secondary">Check</button> <span id="xth-result"></span>
+    </form>
+    ${list('Firsts', m.firstRows)}`;
+
+  $('race-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const x = parseInt($('race-x').value, 10); if (!x) return;
+    const r = m.race(x, $('race-period').value);
+    const t = Object.entries(r.reached).map(([team, v]) => `${esc(team)} at ${esc(v.when)} (${v.min.toFixed(1)} min)`).join(' · ');
+    $('race-result').innerHTML = `<strong>${esc(r.winner === 'Neither' ? 'Neither team' : r.winner)}</strong>${t ? ` <span class="dim">${t}</span>` : ''}`;
+  });
+  $('xth-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const x = parseInt($('xth-x').value, 10); if (!x) return;
+    const r = m.xthPoint(x);
+    $('xth-result').innerHTML = r ? `<strong>${esc(r.team)}</strong> <span class="dim">${esc(r.when)}: ${esc(r.text)}</span>` : '<strong>Not reached</strong>';
+  });
+
+  if (firstLoad || !$('props-period')) {
+    pel.innerHTML = `
+      <h2>Player props</h2>
+      <p class="dim">Full-game numbers are ESPN's box score (props settle on the box score); quarter and half numbers are added up
+        from the play-by-play. 4th quarter and 2nd half player props exclude overtime.</p>
+      <div class="toolbar">
+        <label class="inline">Team <select id="props-team"><option value="">Both teams</option>
+          <option>${esc(m.away.abbr)}</option><option>${esc(m.home.abbr)}</option></select></label>
+        <label class="inline">Period <select id="props-period">${m.propPeriods.map(p => `<option value="${p.key}">${esc(p.label)}</option>`).join('')}</select></label>
+      </div>
+      <div id="props-body"></div>`;
+    $('props-team').addEventListener('change', renderProps);
+    $('props-period').addEventListener('change', renderProps);
+  }
+  renderProps();
+}
+
+function renderProps() {
+  const m = state.mk; if (!m) return;
+  const team = $('props-team').value, period = $('props-period').value, game = period === 'GAME';
+  const all = m.players(period).filter(p => !team || p.team === team);
+  const played = all.filter(p => p.played), dnp = all.filter(p => !p.played);
+  const yes = b => (b ? '<strong>Yes</strong>' : '<span class="dim">No</span>');
+  const pc = v => (v == null ? DASH : `${v}%`);
+  const rows = played.map(p => `<tr>
+      <th>${esc(p.name)} <span class="dim">${esc(p.team)}${p.starter && game ? ' · S' : ''}</span></th>
+      ${game ? `<td>${esc(p.min)}</td>` : ''}<td><strong>${p.pts}</strong></td><td>${p.reb}</td><td>${p.ast}</td><td>${p.fg3}</td>
+      <td>${p.stl}</td><td>${p.blk}</td><td>${p.to}</td>${game ? `<td>${p.pf}</td>` : ''}
+      <td>${p.pr}</td><td>${p.pa}</td><td>${p.ra}</td><td>${p.pra}</td><td>${p.sb}</td>
+      <td>${p.td ? '<strong>TD</strong>' : p.dd ? '<strong>DD</strong>' : DASH}</td><td>${yes(p.allSix)}</td>
+      <td>${p.fgm}/${p.fga} ${p.fga ? `<span class="dim">${pc(p.pct.fg)}</span>` : ''}</td>
+      <td>${p.fg3}/${p.tpa} ${p.tpa ? `<span class="dim">${pc(p.pct.fg3)}</span>` : ''}</td>
+      <td>${p.ftm}/${p.fta} ${p.fta ? `<span class="dim">${pc(p.pct.ft)}</span>` : ''}</td></tr>`).join('');
+  const head = ['Player', ...(game ? ['MIN'] : []), 'PTS', 'REB', 'AST', '3PM', 'STL', 'BLK', 'TO', ...(game ? ['PF'] : []),
+    'P+R', 'P+A', 'R+A', 'P+R+A', 'S+B', 'DD / TD', '1+ all six', 'FG', '3PT', 'FT'];
+  const per = m.propPeriods.find(p => p.key === period);
+  $('props-body').innerHTML = `
+    <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <p class="dim small">${game ? 'S = starter. ' : `${esc(per.label)} numbers are from the play-by-play; players who didn't record anything in the period aren't listed. `}
+      DD / TD = double-double / triple-double (points, rebounds, assists, steals, blocks). "1+ all six": points, rebounds, assists, blocks,
+      steals and turnovers. Shooting percentages to two decimals. Fouls exclude technicals.</p>
+    ${dnp.length && game ? `<p class="dim small"><strong>Did not play (props void):</strong> ${dnp.map(p => `${esc(p.name)} (${esc(p.team)}${p.reason ? `, ${esc(p.reason.toLowerCase())}` : ''})`).join(', ')}</p>` : ''}
+    <h3>Most … ${game ? '' : `<span class="dim">(${esc(per.label)})</span>`}</h3>
+    <table class="mkt-table"><tbody>${m.leaders(period, team).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
+    <p class="dim small">${team ? `${esc(team)} players only.` : 'Both teams.'} Ties win for each tied player (Top Points Scorer uses dead heat).</p>`;
 }
 
 // ---------- routing & events ----------

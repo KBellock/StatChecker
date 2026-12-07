@@ -18,6 +18,20 @@ The answer shows 2-POINTER / 3-POINTER, the player, the quarter and clock, the p
 The table below lists every made field goal in order. Links can be shared: the URL keeps the game and the number,
 e.g. `.../#game=401937096&fg=12`.
 
+### Market results and player props
+
+Below the field goal table, `nba-markets.js` settles NBA markets using the sportsbook's basketball house rules:
+score by period (quarters and 1st half exclude OT; 2nd half and full game include it), 2-way/3-way moneyline,
+winning margin, correct score, double result, highest/lowest scoring half and quarter, quarter correct score,
+4th quarter comeback, first/last team to score, largest scoring run, team threes, race to X (with time to reach),
+team to score the Xth point, and first field goal/three/rebound/assist. Player props show points, rebounds, assists,
+threes, steals, blocks, turnovers, fouls, combos (P+R, P+A, R+A, P+R+A, S+B), double/triple-doubles, "1+ in all six",
+shooting percentages and leaders, for the full game (box score) or any quarter/half (play-by-play). Players who
+didn't play are listed as void.
+
+Checked against the box scores of 33 games: per-quarter player points, made threes, field goals and free throws add
+up exactly to the official totals; rebounds, assists, steals, blocks and turnovers match for 99% of players.
+
 ### How it works
 
 It's a static page (no server). nba.com's data feed refuses requests from other websites, so the page uses ESPN's

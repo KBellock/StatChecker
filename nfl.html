@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NFL Drive Results</title>
-  <link rel="stylesheet" href="styles.css?v=20261207b">
+  <link rel="stylesheet" href="styles.css?v=20261207c">
 </head>
 <body>
   <nav class="sitenav">
     <a href="index.html">NBA Field Goals</a>
     <a href="nfl.html" class="active">NFL Drives</a>
+    <a href="ncaaf.html">NCAA Football Drives</a>
   </nav>
   <header class="topbar">
     <h1>NFL Drive Results</h1>
@@ -26,6 +27,7 @@
           <button id="next-week" class="secondary" title="Next week">&rarr;</button>
           <button id="this-week" class="secondary" hidden>This week</button>
         </div>
+        <input id="game-filter" type="search" placeholder="Filter by team" autocomplete="off">
         <form id="link-form" class="link-form">
           <input id="link-input" type="text" placeholder="…or paste an nfl.com or ESPN game link" autocomplete="off">
           <button type="submit">Open</button>
@@ -56,7 +58,7 @@
   <footer>Data: ESPN's public NFL game feed (the same drives as nfl.com's "All Drives"). Player totals are added up from the play-by-play
     and can differ by a yard or two from official box scores after stat corrections. Unofficial tool.</footer>
 
-  <script src="nfl-parse.js?v=20261207b"></script>
-  <script src="nfl.js?v=20261207b"></script>
+  <script src="nfl-parse.js?v=20261207c"></script>
+  <script src="football.js?v=20261207c"></script>
 </body>
 </html>

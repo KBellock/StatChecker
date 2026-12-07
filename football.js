@@ -1,7 +1,21 @@
-// NFL Drive Results — uses ESPN's public NFL API (allows browser access from any site).
-const API = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
+// Drive Results for the NFL and NCAA football pages — uses ESPN's public API (allows browser access from any site).
+// Each page sets window.FOOTBALL before loading this script; the defaults are the NFL page's.
+const CFG = Object.assign({
+  api: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl',
+  parser: window.NFLParse,
+  scoreboardParams: '',          // e.g. '&groups=80&limit=300' for all FBS games
+  espnPath: 'nfl',               // espn.com/<path>/game/_/gameId/…
+  nflLinks: true,                // accept nfl.com game links
+  linkExample: 'https://www.nfl.com/games/chiefs-at-rams-2026-reg-13',
+}, window.FOOTBALL || {});
+const API = CFG.api;
 const $ = id => document.getElementById(id);
-const P = window.NFLParse;
+const P = CFG.parser;
+// Scoreboard URL with the page's extra parameters.
+const scoreboardUrl = (qs = '') => {
+  const q = (qs.replace(/^\?/, '') + CFG.scoreboardParams).replace(/^&/, '');
+  return `${API}/scoreboard${q ? '?' + q : ''}`;
+};
 
 const state = {
   calendar: [],      // [{seasontype, week, label, startDate}]
@@ -65,7 +79,7 @@ async function loadWeek(seasontype, week, season) {
   $('games-list').innerHTML = '';
   try {
     const qs = seasontype ? `?seasontype=${seasontype}&week=${week}${season ? `&dates=${season}` : ''}` : '';
-    const data = await getJson(`${API}/scoreboard${qs}`);
+    const data = await getJson(scoreboardUrl(qs));
     state.season = data.season?.year || season;
     state.current = { seasontype: data.season?.type ?? seasontype, week: data.week?.number ?? week };
     // With no week asked for, ESPN answers with the current week: remember it.
@@ -73,7 +87,8 @@ async function loadWeek(seasontype, week, season) {
     else ensureThisWeek();
     if (!state.calendar.length || season) buildCalendar(data);
     renderWeekSelect();
-    renderGames(data.events || []);
+    state.events = data.events || [];
+    renderGames();
     setStatus(status, data.events?.length ? '' : 'No games this week.');
   } catch (e) {
     setStatus(status, `Couldn't load games (${e.message}). You can still paste a game link above.`, true);
@@ -84,7 +99,7 @@ async function loadWeek(seasontype, week, season) {
 let thisWeekRequest = null;
 function ensureThisWeek() {
   if (state.thisWeek || thisWeekRequest) return;
-  thisWeekRequest = getJson(`${API}/scoreboard`).then(d => {
+  thisWeekRequest = getJson(scoreboardUrl()).then(d => {
     state.thisWeek = { season: d.season?.year, seasontype: d.season?.type, week: d.week?.number };
     renderWeekSelect();
   }, () => {});
@@ -132,7 +147,11 @@ function goWeek(i) {
   loadWeek(c.seasontype, c.week, state.season);
 }
 
-function renderGames(events) {
+function renderGames() {
+  const q = ($('game-filter')?.value || '').trim().toLowerCase();
+  const events = (state.events || []).filter(ev => !q || ev.competitions[0].competitors.some(c =>
+    [c.team.abbreviation, c.team.displayName, c.team.shortDisplayName, c.team.location, c.team.name]
+      .some(s => (s || '').toLowerCase().includes(q))));
   const byDay = new Map();
   for (const ev of [...events].sort((a, b) => a.date.localeCompare(b.date))) {
     const day = new Date(ev.date).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
@@ -249,7 +268,7 @@ function renderHeader() {
     <div class="title">${logo(g.away.logo)}${esc(g.away.name)} ${esc(g.away.score ?? '')}
       &nbsp;@&nbsp; ${logo(g.home.logo)}${esc(g.home.name)} ${esc(g.home.score ?? '')}</div>
     <div class="meta">${esc(g.status)}${g.season ? ` · ${esc(g.season.year)} ${esc(SEASON_TYPES[g.season.type] || '')}` : ''}${g.week ? ` · Week ${esc(g.week)}` : ''}
-      · <a href="https://www.espn.com/nfl/game/_/gameId/${esc(g.id)}" target="_blank" rel="noopener">ESPN game page</a></div>`;
+      · <a href="https://www.espn.com/${CFG.espnPath}/game/_/gameId/${esc(g.id)}" target="_blank" rel="noopener">ESPN game page</a></div>`;
 }
 
 function renderFilters() {
@@ -265,7 +284,8 @@ function renderFilters() {
 const DASH = '<span class="dim">—</span>';
 const tdInt = (td, int) => `${td ? `, ${td} TD` : ''}${int ? `, ${int} INT` : ''}`;
 const passCell = s => (s.att ? `${s.cmp}/${s.att}, ${s.yds} yds${tdInt(s.td, s.int)}` : DASH);
-const rushCell = s => (s.att || s.yds ? `${s.att} car, ${s.yds} yds${tdInt(s.td)}` : DASH);
+const rushCell = s => (s.att || s.yds
+  ? `${s.att} car, ${s.yds} yds${tdInt(s.td)}${s.sacks ? ` <span class="dim">(${s.sacks} sack${s.sacks > 1 ? 's' : ''})</span>` : ''}` : DASH);
 const recCell = s => (s.rec || s.yds ? `${s.rec} rec, ${s.yds} yds${tdInt(s.td)}` : DASH);
 
 function renderDrives() {
@@ -317,14 +337,14 @@ function renderDrives() {
 async function resolveLink(text) {
   const espn = /(?:gameId[/=]|^)(\d{9,})/.exec(text.trim());
   if (espn) return espn[1];
-  const m = /games\/([a-z0-9-]+?)-at-([a-z0-9-]+?)-(\d{4})-(pre|reg|post)-(\d+)/i.exec(text);
+  const m = CFG.nflLinks && /games\/([a-z0-9-]+?)-at-([a-z0-9-]+?)-(\d{4})-(pre|reg|post)-(\d+)/i.exec(text);
   if (!m) return null;
   const [, awaySlug, homeSlug, season, kind, week] = m;
   const seasontype = { pre: 1, reg: 2, post: 3 }[kind.toLowerCase()];
   const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   for (const w of [Number(week), Number(week) + 1, Number(week) - 1]) {
     if (w < 0) continue;
-    const data = await getJson(`${API}/scoreboard?seasontype=${seasontype}&week=${w}&dates=${season}`);
+    const data = await getJson(scoreboardUrl(`seasontype=${seasontype}&week=${w}&dates=${season}`));
     const ev = (data.events || []).find(e => {
       const cs = e.competitions[0].competitors;
       const a = cs.find(c => c.homeAway === 'away').team, h = cs.find(c => c.homeAway === 'home').team;
@@ -351,6 +371,7 @@ $('games-list').addEventListener('click', e => {
   const card = e.target.closest('.game-card');
   if (card) openGame(card.dataset.id);
 });
+$('game-filter')?.addEventListener('input', renderGames);
 $('week-select').addEventListener('change', e => goWeek(Number(e.target.value)));
 $('this-week').addEventListener('click', () => {
   history.replaceState(null, '', location.pathname);
@@ -365,7 +386,7 @@ $('link-form').addEventListener('submit', async e => {
   try {
     const id = await resolveLink(text);
     if (id) { setStatus($('games-status'), ''); openGame(id); }
-    else setStatus($('games-status'), "Couldn't find that game. Paste a link like https://www.nfl.com/games/chiefs-at-rams-2026-reg-13", true);
+    else setStatus($('games-status'), `Couldn't find that game. Paste a link like ${CFG.linkExample}`, true);
   } catch (err) {
     setStatus($('games-status'), `Couldn't look up that game (${err.message}).`, true);
   }

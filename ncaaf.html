@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NCAA Football Drive Results</title>
+  <link rel="stylesheet" href="styles.css?v=20261207c">
+</head>
+<body>
+  <nav class="sitenav">
+    <a href="index.html">NBA Field Goals</a>
+    <a href="nfl.html">NFL Drives</a>
+    <a href="ncaaf.html" class="active">NCAA Football Drives</a>
+  </nav>
+  <header class="topbar">
+    <h1>NCAA Football Drive Results</h1>
+    <p class="sub">Every drive of an FBS game, with its result and the passing, rushing and receiving totals for each player on that drive.
+      As in college box scores, sacks count as rushing attempts with negative yards.</p>
+  </header>
+
+  <main>
+    <!-- Step 1: games of a week -->
+    <section id="games-view">
+      <div class="toolbar">
+        <div class="week-nav">
+          <button id="prev-week" class="secondary" title="Previous week">&larr;</button>
+          <select id="week-select" aria-label="Week"></select>
+          <button id="next-week" class="secondary" title="Next week">&rarr;</button>
+          <button id="this-week" class="secondary" hidden>This week</button>
+        </div>
+        <input id="game-filter" type="search" placeholder="Filter by team" autocomplete="off">
+        <form id="link-form" class="link-form">
+          <input id="link-input" type="text" placeholder="…or paste an ESPN game link" autocomplete="off">
+          <button type="submit">Open</button>
+        </form>
+      </div>
+      <div id="games-status" class="status">Loading games…</div>
+      <div id="games-list"></div>
+    </section>
+
+    <!-- Step 2: drives of a game -->
+    <section id="game-view" hidden>
+      <button id="back-btn" class="link-btn">&larr; All games</button>
+      <div id="game-header" class="game-header"></div>
+
+      <div class="toolbar drive-filters">
+        <label>Team <select id="drive-team"></select></label>
+        <label>Result <select id="result-filter"></select></label>
+        <label class="check"><input type="checkbox" id="show-plays"> Show plays</label>
+        <button type="button" id="refresh-btn" class="secondary" title="Reload (for live games)">Refresh</button>
+      </div>
+
+      <div id="game-status" class="status"></div>
+      <div id="summary"></div>
+      <div id="drives"></div>
+    </section>
+  </main>
+
+  <footer>Data: ESPN's public college football feed. Player totals are added up from the play-by-play using college scoring
+    (sacks are negative rushing; kneel-downs are credited to the team) and can differ by a few yards from official box scores
+    on plays with fumbles or penalties. Unofficial tool.</footer>
+
+  <script src="cfb-parse.js?v=20261207c"></script>
+  <script>
+    window.FOOTBALL = {
+      api: 'https://site.api.espn.com/apis/site/v2/sports/football/college-football',
+      parser: window.CFBParse,
+      scoreboardParams: '&groups=80&limit=300', // all FBS games, not just ranked/featured ones
+      espnPath: 'college-football',
+      nflLinks: false,
+      linkExample: 'https://www.espn.com/college-football/game/_/gameId/401856756',
+    };
+  </script>
+  <script src="football.js?v=20261207c"></script>
+</body>
+</html>

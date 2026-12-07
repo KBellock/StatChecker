@@ -1,9 +1,10 @@
-# Game Checker (NBA field goals · NFL drives)
+# StatChecker (NBA field goals · NFL and NCAA football drives)
 
-Two pages, linked from the nav bar at the top:
+Three pages, linked from the nav bar at the top:
 
 - `index.html`: **NBA Field Goal Checker**
 - `nfl.html`: **NFL Drive Results**
+- `ncaaf.html`: **NCAA Football Drive Results**
 
 ## NBA Field Goal Checker
 
@@ -53,6 +54,23 @@ nfl.com's own data API needs a login token, so this page uses ESPN's public NFL 
 Checked against ESPN's official box scores for every game of 2026 weeks 12 and 13: every completion, attempt, carry,
 catch, touchdown and interception matches. Yardage matches for nearly all players; a few are off by 1–4 yards where the
 official stats were corrected after the play text was written, or where a fumble was recovered behind the ball carrier.
+
+## NCAA Football Drive Results
+
+Works like the NFL page (week picker, team filter, drive results, per-player totals, Show plays), for all FBS games.
+Paste an ESPN college football game link to open any game, including FCS.
+
+College scoring differs from the NFL, and the totals follow the college box score:
+- **Sacks count as rushing attempts with negative yards** for the quarterback (shown as e.g. "6 car, 12 yds (1 sack)").
+  Intentional grounding is scored the same way.
+- Kneel-downs are credited to "Team", not the quarterback.
+- Spikes aren't counted as pass attempts.
+
+`cfb-parse.js` reads ESPN's college play text ("#23 C.Bowers rush middle for 2 yards gain …"). Checked against the
+official box scores for 50 games from 2026 weeks 13 and 14: 1,301 of 1,326 player lines match exactly; the rest are off
+by a few yards on plays with fumbles or penalties.
+
+`football.js` is shared by both football pages; each page sets `window.FOOTBALL` (data source, parser, link format).
 
 ## Hosting on GitHub Pages
 

@@ -150,3 +150,5 @@ tr.hl td { background: var(--hl); }
 .drive-table th:first-child { width: 28%; }
 .drive-table td { white-space: normal; }
 .drive { overflow-x: auto; }
+
+#game-filter { flex: 0 1 200px; }

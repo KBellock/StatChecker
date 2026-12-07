@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NFL Drive Results</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <nav class="sitenav">
+    <a href="index.html">NBA Field Goals</a>
+    <a href="nfl.html" class="active">NFL Drives</a>
+  </nav>
+  <header class="topbar">
+    <h1>NFL Drive Results</h1>
+    <p class="sub">Every drive of a game, with its result and the passing, rushing and receiving totals for each player on that drive.</p>
+  </header>
+
+  <main>
+    <!-- Step 1: games of a week -->
+    <section id="games-view">
+      <div class="toolbar">
+        <div class="week-nav">
+          <button id="prev-week" class="secondary" title="Previous week">&larr;</button>
+          <select id="week-select" aria-label="Week"></select>
+          <button id="next-week" class="secondary" title="Next week">&rarr;</button>
+        </div>
+        <form id="link-form" class="link-form">
+          <input id="link-input" type="text" placeholder="…or paste an nfl.com or ESPN game link" autocomplete="off">
+          <button type="submit">Open</button>
+        </form>
+      </div>
+      <div id="games-status" class="status">Loading games…</div>
+      <div id="games-list"></div>
+    </section>
+
+    <!-- Step 2: drives of a game -->
+    <section id="game-view" hidden>
+      <button id="back-btn" class="link-btn">&larr; All games</button>
+      <div id="game-header" class="game-header"></div>
+
+      <div class="toolbar drive-filters">
+        <label>Team <select id="drive-team"></select></label>
+        <label>Result <select id="result-filter"></select></label>
+        <label class="check"><input type="checkbox" id="show-plays"> Show plays</label>
+        <button type="button" id="refresh-btn" class="secondary" title="Reload (for live games)">Refresh</button>
+      </div>
+
+      <div id="game-status" class="status"></div>
+      <div id="summary"></div>
+      <div id="drives"></div>
+    </section>
+  </main>
+
+  <footer>Data: ESPN's public NFL game feed (the same drives as nfl.com's "All Drives"). Player totals are added up from the play-by-play
+    and can differ by a yard or two from official box scores after stat corrections. Unofficial tool.</footer>
+
+  <script src="nfl-parse.js"></script>
+  <script src="nfl.js"></script>
+</body>
+</html>

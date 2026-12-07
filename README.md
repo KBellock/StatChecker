@@ -1,4 +1,11 @@
-# NBA Field Goal Checker
+# Game Checker (NBA field goals · NFL drives)
+
+Two pages, linked from the nav bar at the top:
+
+- `index.html`: **NBA Field Goal Checker**
+- `nfl.html`: **NFL Drive Results**
+
+## NBA Field Goal Checker
 
 Answers "what was the Nth made field goal of this game, and was it a 2 or a 3?"
 
@@ -10,7 +17,7 @@ The answer shows 2-POINTER / 3-POINTER, the player, the quarter and clock, the p
 The table below lists every made field goal in order. Links can be shared: the URL keeps the game and the number,
 e.g. `.../#game=0022600312&fg=12`.
 
-## How it works
+### How it works
 
 It's a static page (no server). Your browser loads the same public JSON that nba.com's play-by-play page uses:
 
@@ -19,6 +26,28 @@ It's a static page (no server). Your browser loads the same public JSON that nba
 
 A "made field goal" is any play with `isFieldGoal = 1` and `shotResult = Made`. Free throws are not counted.
 A shot is a 3-pointer when its `actionType` is `3pt`.
+
+## NFL Drive Results
+
+1. Pick a week (arrows or dropdown) and a game, or paste an nfl.com game link
+   (e.g. `https://www.nfl.com/games/chiefs-at-rams-2026-reg-13?tab=recap`) or an ESPN game link.
+2. Every drive is listed in order with its result (Offensive TD, Field Goal, Missed FG, Punt, Interception,
+   Fumble, Turnover on Downs, Safety, End of Half…), start time and field position, plays/yards/time,
+   and the score after the drive.
+3. Under each drive: each player's passing (cmp/att, yards, TD, INT), rushing and receiving totals for that drive.
+4. Filter by team or result; tick **Show plays** to see the play-by-play for each drive.
+
+Links can be shared: `nfl.html#game=401873096`.
+
+### How it works
+
+nfl.com's own data API needs a login token, so this page uses ESPN's public NFL feed, which has the same drives and plays
+(`site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=<id>`). ESPN doesn't tag players on each play, so
+`nfl-parse.js` reads the standard play text ("P.Mahomes pass short left to K.Walker … for 18 yards").
+
+Checked against ESPN's official box scores for every game of 2026 weeks 12 and 13: every completion, attempt, carry,
+catch, touchdown and interception matches. Yardage matches for nearly all players; a few are off by 1–4 yards where the
+official stats were corrected after the play text was written, or where a fumble was recovered behind the ball carrier.
 
 ## Hosting on GitHub Pages
 

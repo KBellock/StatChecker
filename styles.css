@@ -1,4 +1,5 @@
 :root {
+  --header-bg: #1d428a;
   --page-width: 1680px;   /* wide enough for laptops and external monitors */
   --page-pad: clamp(16px, 3vw, 40px);
   --bg: #f5f6f8;
@@ -22,6 +23,7 @@
     --two: #5cc48a;
     --three: #f0935a;
     --hl: #3d3520;
+    --header-bg: #1a2c52;
   }
 }
 * { box-sizing: border-box; }
@@ -112,9 +114,38 @@ tr.hl td { background: var(--hl); }
 .pill.three { background: var(--three); }
 
 /* ---------- site nav ---------- */
-.sitenav { display: flex; gap: 4px; max-width: var(--page-width); margin: 0 auto; padding: 12px var(--page-pad) 0; }
-.sitenav a { padding: 6px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; font-weight: 600; }
-.sitenav a.active { background: var(--card); color: var(--accent); border: 1px solid var(--border); }
+/* ---------- site header with sport tabs ---------- */
+.site-header {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--header-bg); color: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+}
+.site-header-inner {
+  max-width: var(--page-width); margin: 0 auto; padding: 10px var(--page-pad);
+  display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
+}
+.brand { color: #fff; text-decoration: none; font-weight: 800; font-size: 1.25rem; letter-spacing: .2px; white-space: nowrap; }
+.sitenav { display: flex; gap: 6px; flex-wrap: wrap; }
+.sitenav a {
+  position: relative; padding: 9px 16px; border-radius: 10px; cursor: pointer;
+  color: rgba(255, 255, 255, .9); text-decoration: none; font-weight: 700; font-size: .98rem;
+  border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .06);
+  transition: background .15s ease, transform .15s ease, box-shadow .15s ease, color .15s ease;
+}
+/* underline that slides in on hover */
+.sitenav a::after {
+  content: ''; position: absolute; left: 14px; right: 14px; bottom: 5px; height: 2px; border-radius: 2px;
+  background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .2s ease;
+}
+.sitenav a:hover, .sitenav a:focus-visible {
+  background: rgba(255, 255, 255, .18); color: #fff; transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .2); outline: none;
+}
+.sitenav a:hover::after, .sitenav a:focus-visible::after { transform: scaleX(1); }
+.sitenav a:active { transform: translateY(0); box-shadow: none; }
+.sitenav a.active { background: #fff; color: var(--header-bg); border-color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); }
+.sitenav a.active::after { display: none; }
+@media (prefers-reduced-motion: reduce) { .sitenav a, .sitenav a::after { transition: none; } }
 
 /* ---------- NFL ---------- */
 .logo { width: 20px; height: 20px; vertical-align: -4px; margin-right: 6px; object-fit: contain; }
@@ -204,3 +235,5 @@ details.section:not([open]) > summary::after, #all-fg:not([open]) > summary::aft
 .mkt-table:not(.num) tbody th { width: 18rem; }
 .mkt-table:not(.num) td:nth-child(2) { width: 24rem; }
 .mkt-table.num:not(.props):not(.linescore) { max-width: 1100px; }
+/* keep things scrolled into view clear of the sticky header */
+html { scroll-padding-top: 80px; }

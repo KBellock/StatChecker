@@ -231,6 +231,8 @@ async function loadGame(id, resetFilters) {
   try {
     const data = await getJson(`${API}/summary?event=${encodeURIComponent(id)}`);
     state.game = parseGame(id, data);
+    if (state.raw?.header?.id !== data.header?.id) state.gbRows = null;
+    state.raw = data;
     state.gameBook = await findGameBook(data).catch(() => null);
     try {
       state.markets = window.Markets ? window.Markets.compute(data, { league: CFG.league, parser: P }) : null;
@@ -424,9 +426,85 @@ function renderProps(first) {
     <p class="dim small">Both teams; ties are dead heats.</p>
     ${table('Kicking', ['Player', 'FG', 'Combined FG yds', 'Long', 'XP', 'Kicking pts'], kick, 'Combined FG yardage adds up made field goals.')}
     ${table('Punting', ['Player', 'Punts', 'Total yds', 'Avg', 'Long', 'Inside 20'], punt, 'Total punt yards are gross kicking distance (before returns).')}
-    ${table('Defense', ['Player', 'Tackles + ast', 'Solo', 'Ast', 'Sacks', 'TFL', 'INT', 'PD'], def,
-      `From ESPN's box score. Props count defensive tackles only and ESPN's numbers may include special-teams tackles, so check the ${state.gameBook ? gameBookLink(state.gameBook, true) : 'official game book'} for close lines.`)}
+    ${def.length ? `
+    <h3>Defense</h3>
+    <p class="dim small">From ESPN's box score. Props count defensive tackles only and ESPN's numbers may include special-teams
+      tackles, so check the ${state.gameBook ? gameBookLink(state.gameBook, true) : 'official game book'} for close lines.</p>
+    ${state.gameBook?.pdf ? `<div class="race-form"><button type="button" id="gb-check" class="secondary">Check against the official game book</button>
+      <span id="gb-status" class="dim"></span></div><div id="gb-result"></div>` : ''}
+    <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr>${['Player', 'Tackles + ast', 'Solo', 'Ast', 'Sacks', 'TFL', 'INT', 'PD'].map(h => `<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>${def.join('')}</tbody></table></div>` : ''}
     ${game ? '' : '<p class="dim small">Kicking, punting and defense are shown for the full game only.</p>'}`;
+  $('gb-check')?.addEventListener('click', runGameBookCheck);
+  renderGameBookCheck();
+}
+
+// ---------- official game book check (NFL) ----------
+// ESPN's defensive rows for the comparison, with each team's full name as in the game book.
+function espnDefenseRows(data) {
+  const rows = [];
+  for (const t of data.boxscore?.players || []) {
+    const team = data.header.competitions[0].competitors.find(c => c.team.id === t.team.id)?.team?.displayName || t.team.displayName;
+    const cat = n => t.statistics.find(s => s.name === n);
+    const def = cat('defensive'), ints = cat('interceptions');
+    const all = new Map();
+    const blank = a => ({ name: a.athlete.displayName, athlete: a.athlete, team, tot: 0, solo: 0, sacks: 0, int: 0 });
+    for (const a of def?.athletes || []) {
+      const s = Object.fromEntries(def.labels.map((l, i) => [l, a.stats[i]]));
+      all.set(a.athlete.id, { ...blank(a), tot: Number(s.TOT) || 0, solo: Number(s.SOLO) || 0, sacks: Number(s.SACKS) || 0 });
+    }
+    for (const a of ints?.athletes || []) {
+      const r = all.get(a.athlete.id) || blank(a);
+      r.int = Number(a.stats[ints.labels.indexOf('INT')]) || 0;
+      all.set(a.athlete.id, r);
+    }
+    rows.push(...all.values());
+  }
+  return rows;
+}
+
+// Shows the stored check results, following the props Team filter.
+function renderGameBookCheck() {
+  const out = $('gb-result');
+  if (!out || !state.gbRows) return;
+  const team = $('props-team').value;
+  const abbr = full => (full === state.game.away.name ? state.game.away.abbr : full === state.game.home.name ? state.game.home.abbr : full);
+  const rows = state.gbRows.filter(r => !team || abbr(r.team) === team);
+  const diffs = rows.filter(r => r.diffs.length);
+  const off = [...rows].sort((a, b) => (b.book?.comb ?? -1) - (a.book?.comb ?? -1));
+  out.innerHTML = `
+    <p class="status"><strong>${rows.length - diffs.length} of ${rows.length} players match.</strong>
+      ${diffs.length ? `${diffs.length} differ from ESPN:` : 'No differences from ESPN.'}</p>
+    ${diffs.length ? `<table class="mkt-table"><tbody>${diffs.map(r => `<tr><th>${esc(r.name)} <span class="dim">${esc(abbr(r.team))}</span></th>
+      <td>${esc(r.diffs.join('; '))}${r.why ? `<div class="dim">${esc(r.why)}</div>` : ''}</td></tr>`).join('')}</tbody></table>` : ''}
+    <h3>Official defensive statistics <span class="dim">(game book: settle defensive tackle props on these)</span></h3>
+    <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr>${['Player', 'Tackles + ast', 'Solo', 'Ast', 'Sacks', 'TFL', 'QB hits', 'INT', 'PD', 'FF', 'Special-teams tkl', 'Misc tkl']
+      .map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${off.filter(r => r.book).map(r => `<tr${r.diffs.length ? ' class="hl"' : ''}>
+      <th>${esc(r.name)} <span class="dim">${esc(abbr(r.team))}</span></th><td><strong>${r.book.comb}</strong></td><td>${r.book.tkl}</td><td>${r.book.ast}</td>
+      <td>${r.book.sk}</td><td>${r.book.tfl}</td><td>${r.book.qh}</td><td>${r.book.int}</td><td>${r.book.pd}</td><td>${r.book.ff}</td>
+      <td>${r.book.stTkl + r.book.stAst}</td><td>${r.book.miscTkl + r.book.miscAst}</td></tr>`).join('')}</tbody></table></div>
+    <p class="dim small">Highlighted rows differ from ESPN. "Tackles + ast", "Solo" and "Ast" are regular defensive plays only; special-teams and
+      misc (after a turnover) tackles are listed separately.</p>`;
+}
+
+async function runGameBookCheck() {
+  const btn = $('gb-check'), st = $('gb-status');
+  btn.disabled = true;
+  st.textContent = 'Reading the official game book…';
+  try {
+    const pages = await window.GameBookCheck.loadPdfLines(state.gameBook.pdf);
+    const teams = state.raw.header.competitions[0].competitors.map(c => c.team.displayName);
+    const book = window.GameBookCheck.parseDefense(pages, teams);
+    if (!book || !Object.keys(book).length) throw new Error("couldn't find the Final Defensive Statistics table in the game book");
+    state.gbRows = window.GameBookCheck.compare(book, espnDefenseRows(state.raw), P.nameKey, P.athleteKey);
+    renderGameBookCheck();
+    st.textContent = '';
+  } catch (e) {
+    console.error(e);
+    st.textContent = `Couldn't check the game book (${e.message}). Open it with the link above instead.`;
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 // ---------- market results ----------

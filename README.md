@@ -1,9 +1,10 @@
-# StatChecker (NBA · NFL · NCAA Football · NCAA Basketball)
+# StatChecker (NBA · NFL · NHL · NCAA Football · NCAA Basketball)
 
-Four pages, linked from the nav bar at the top:
+Five pages, linked from the nav bar at the top:
 
 - `index.html`: **NBA Field Goal Checker**
 - `nfl.html`: **NFL Drive Results**
+- `nhl.html`: **NHL** market results and player props
 - `ncaaf.html`: **NCAA Football Drive Results**
 - `ncaab.html`: **NCAA Basketball** (men's Division I)
 
@@ -146,6 +147,19 @@ trailing at half-time); the 2nd half includes OT for team markets and excludes i
 Checked against the box scores of 29 games: per-half player points, rebounds, threes, steals, blocks, turnovers,
 field goals and free throws add up exactly to the official totals; assists match for 96% of players (ESPN's
 play-by-play occasionally misses an assist that the box score credits).
+
+## NHL
+
+NHL.com's data API (`api-web.nhle.com`) doesn't allow other websites to read it, so the NHL page uses ESPN's public NHL
+feed like the other tabs (`nhl.js`, `nhl-markets.js`). Pasted nhl.com gamecenter links are matched to ESPN by date and
+teams. Market results follow the sportsbook's ice hockey house rules: full-game markets include OT and one goal for a
+shootout winner; period markets, correct score, 3-way/60-minute, both teams to score, race to X and Nth goal are
+regulation only by default; shootout goals don't count for goalscorer or player markets; 3rd period props exclude OT.
+Player props: goals, assists, points, shots on goal, power play goals/points, blocked shots, hits (full game from the
+box score, periods from the play-by-play), goalscorers, goalies (saves, shutout), leaders.
+
+Checked against the box scores of 104 games (incl. 9 OT and 7 shootout games): per-period player goals, assists,
+shots on goal, blocked shots and hits add up exactly to the official totals.
 
 ## Hosting on GitHub Pages
 

@@ -1,0 +1,230 @@
+// NHL page: games from the last 14 days, market results and player props settled from ESPN's public NHL feed.
+// (NHL.com's own data API doesn't allow other websites to read it, so ESPN's feed is used, as on the other tabs.)
+const API = 'https://site.api.espn.com/apis/site/v2/sports/hockey/nhl';
+const DAYS_BACK = 14;
+// nhl.com team codes that differ from ESPN's
+const NHL_TO_ESPN = { SJS: 'SJ', LAK: 'LA', TBL: 'TB', NJD: 'NJ', WSH: 'WSH' };
+
+const $ = id => document.getElementById(id);
+const state = { games: [], game: null, mk: null, gamesLoaded: null };
+const DASH = '<span class="dim">—</span>';
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function etDateString(d) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+function prettyDate(ymd) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+async function getJson(url) {
+  const res = await fetch(url, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+function setStatus(el, msg, isError = false) {
+  el.textContent = msg || '';
+  el.classList.toggle('error', !!isError);
+  el.hidden = !msg;
+}
+
+// ---------- game list ----------
+function gameFromEvent(ev) {
+  const comp = ev.competitions[0];
+  const team = ha => {
+    const c = comp.competitors.find(x => x.homeAway === ha);
+    return { tricode: c.team.abbreviation, name: c.team.displayName, score: c.score };
+  };
+  return { id: ev.id, date: etDateString(new Date(ev.date)), time: ev.date, state: ev.status.type.state, statusText: ev.status.type.shortDetail, away: team('away'), home: team('home') };
+}
+async function gamesOnDays(days) {
+  const lists = await Promise.all(days.map(d => getJson(`${API}/scoreboard?dates=${d.replaceAll('-', '')}`).then(r => r.events || [], () => [])));
+  return lists.flat().map(gameFromEvent);
+}
+async function loadGames() {
+  const status = $('games-status');
+  const days = Array.from({ length: DAYS_BACK + 1 }, (_, i) => etDateString(new Date(Date.now() - i * 864e5)));
+  const games = await gamesOnDays(days);
+  const seen = new Set();
+  state.games = games.filter(g => !seen.has(g.id) && seen.add(g.id)).sort((a, b) => b.date.localeCompare(a.date) || a.time.localeCompare(b.time));
+  setStatus(status, state.games.length ? '' : "Couldn't load any games. You can still paste a game link above.", !state.games.length);
+  renderGames();
+}
+function renderGames() {
+  const q = $('team-filter').value.trim().toLowerCase();
+  const list = state.games.filter(g => !q || [g.away.tricode, g.away.name, g.home.tricode, g.home.name].some(s => s.toLowerCase().includes(q)));
+  const byDate = new Map();
+  for (const g of list) { if (!byDate.has(g.date)) byDate.set(g.date, []); byDate.get(g.date).push(g); }
+  $('games-list').innerHTML = [...byDate].map(([date, gs]) => `
+    <div class="date-group"><h2>${esc(prettyDate(date))}</h2><div class="game-grid">${gs.map(g => `
+      <button class="game-card" data-id="${esc(g.id)}">
+        <div class="row"><span class="team">${esc(g.away.tricode)}</span><span>${g.state !== 'pre' ? esc(g.away.score) : ''}</span></div>
+        <div class="row"><span class="team">@ ${esc(g.home.tricode)}</span><span>${g.state !== 'pre' ? esc(g.home.score) : ''}</span></div>
+        <div class="meta">${esc(g.statusText)}</div>
+      </button>`).join('')}</div></div>`).join('') || (state.games.length ? '<p class="status">No games match that filter.</p>' : '');
+}
+
+// ESPN: …/gameId/401892803   nhl.com: …/gamecenter/sjs-vs-pit/2026/12/06/2026020476
+async function resolveLink(text) {
+  const espn = /gameId[/=](\d+)/.exec(text) || /^\s*(\d{9})\s*$/.exec(text);
+  if (espn) return { id: espn[1] };
+  const m = /gamecenter\/([a-z]{2,3})-vs-([a-z]{2,3})\/(\d{4})\/(\d{2})\/(\d{2})/i.exec(text);
+  if (!m) return { error: "Couldn't read that link. Paste a link like https://www.nhl.com/gamecenter/sjs-vs-pit/2026/12/06/2026020476" };
+  const codes = [m[1], m[2]].map(c => NHL_TO_ESPN[c.toUpperCase()] || c.toUpperCase());
+  const games = await gamesOnDays([`${m[3]}-${m[4]}-${m[5]}`]);
+  const g = games.find(x => codes.includes(x.away.tricode) && codes.includes(x.home.tricode));
+  return g ? { id: g.id } : { error: `Couldn't find ${codes.join(' vs ')} on ${m[3]}-${m[4]}-${m[5]}.` };
+}
+
+// ---------- game ----------
+async function openGame(id, push = true) {
+  if (push) history.pushState(null, '', `#game=${id}`);
+  $('games-view').hidden = true;
+  $('game-view').hidden = false;
+  ['game-header', 'markets', 'props'].forEach(x => { $(x).innerHTML = ''; });
+  await loadGame(id, true);
+}
+async function loadGame(id, first) {
+  const status = $('game-status');
+  setStatus(status, 'Loading game…');
+  try {
+    const data = await getJson(`${API}/summary?event=${encodeURIComponent(id)}`);
+    const comp = data.header.competitions[0];
+    state.game = { id, date: comp.date ? etDateString(new Date(comp.date)) : '', status: comp.status?.type?.detail || comp.status?.type?.shortDetail || '', state: comp.status?.type?.state };
+    state.mk = window.NHLMarkets.compute(data);
+    setStatus(status, state.game.state === 'pre' ? `This game hasn't started yet (${comp.status?.type?.shortDetail}).` : '');
+    renderHeader(comp);
+    renderMarkets();
+    renderProps(first);
+  } catch (e) {
+    console.error(e);
+    setStatus(status, `Couldn't load this game (${e.message}).`, true);
+  }
+}
+function renderHeader(comp) {
+  const g = state.game, m = state.mk;
+  $('game-header').innerHTML = `
+    <div class="title">${esc(comp.competitors.find(c => c.homeAway === 'away').team.displayName)} @ ${esc(comp.competitors.find(c => c.homeAway === 'home').team.displayName)}
+      &nbsp; ${m.away.score} – ${m.home.score}</div>
+    <div class="meta">${g.date ? esc(prettyDate(g.date)) + ' · ' : ''}${esc(g.status)}
+      · <a href="https://www.espn.com/nhl/game/_/gameId/${esc(g.id)}" target="_blank" rel="noopener">ESPN game page</a>
+      ${g.date ? `· <a href="https://www.nhl.com/scores/${esc(g.date)}" target="_blank" rel="noopener">NHL.com scores</a> <span class="dim">(official game reports)</span>` : ''}</div>`;
+}
+
+const list = (title, rows) => `
+  <h3>${esc(title)}</h3>
+  <table class="mkt-table"><tbody>${rows.map(([k, v, note]) => `
+    <tr><th>${esc(k)}</th><td><strong>${esc(v)}</strong></td><td class="dim">${esc(note || '')}</td></tr>`).join('')}</tbody></table>`;
+
+function renderMarkets() {
+  const m = state.mk;
+  const per = m.periods.map(p => `<tr${p.dim ? ' class="dim"' : ''}><th>${esc(p.label)}</th><td>${p.a}</td><td>${p.h}</td><td>${p.total}</td>
+    <td><strong>${esc(p.winner)}</strong>${p.winner !== 'Tie' ? ` by ${p.margin}` : ''}</td></tr>`).join('');
+  const raceOpts = Object.entries(m.RACE).map(([k, v]) => `<option value="${k}">${esc(v.label)}</option>`).join('');
+  const quick = [1, 2, 3, 4].map(x => { const r = m.race(x); return `<td><strong>${esc(r.winner)}</strong>${r.when ? `<div class="dim">${esc(r.when)}</div>` : ''}</td>`; }).join('');
+  $('markets').innerHTML = `
+    <h2>Market results</h2>
+    <p class="dim">Settled from ESPN's play-by-play and box score using the sportsbook's ice hockey house rules. Always confirm against
+      the official result before grading anything.</p>
+    ${m.rows.notes.map(n => `<p class="status error">${esc(n)}</p>`).join('')}
+    <h3>Score by period <span class="dim">(moneyline, puck line, totals and team totals for any period)</span></h3>
+    <table class="mkt-table num"><thead><tr><th></th><th>${esc(m.away.abbr)}</th><th>${esc(m.home.abbr)}</th><th>Total</th><th>Result</th></tr></thead><tbody>${per}</tbody></table>
+    <p class="dim small">Period markets (including the 3rd) exclude overtime. Full-game markets include overtime and, after a shootout, one goal for the shootout winner.</p>
+    ${list('Game result', m.rows.game)}
+    ${list('Scoring', m.rows.scoring)}
+    <h3>Race to X goals <span class="dim">(regulation unless the market says otherwise)</span></h3>
+    <table class="mkt-table num"><thead><tr><th>Regulation</th>${[1, 2, 3, 4].map(x => `<th>${x}</th>`).join('')}</tr></thead>
+      <tbody><tr><th>First to reach</th>${quick}</tr></tbody></table>
+    <form id="race-form" class="race-form">Race to <input id="race-x" type="number" min="1" value="3"> goals in <select id="race-period">${raceOpts}</select>
+      <button type="submit" class="secondary">Check</button> <span id="race-result"></span></form>
+    <form id="xth-form" class="race-form">Team to score goal number <input id="xth-x" type="number" min="1" value="1">
+      <label class="inline"><input type="checkbox" id="xth-ot"> include OT</label>
+      <button type="submit" class="secondary">Check</button> <span id="xth-result"></span></form>`;
+  $('race-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const r = m.race(parseInt($('race-x').value, 10) || 1, $('race-period').value);
+    $('race-result').innerHTML = r.winner === 'Neither' ? '<strong>Neither team</strong>' : `<strong>${esc(r.winner)}</strong> <span class="dim">${esc(r.when)}</span>`;
+  });
+  $('xth-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const r = m.xthGoal(parseInt($('xth-x').value, 10) || 1, $('xth-ot').checked);
+    $('xth-result').innerHTML = r ? `<strong>${esc(r.team)}</strong> <span class="dim">${esc(r.when)}: ${esc(r.text)}</span>` : '<strong>No goal</strong> <span class="dim">("No goal" wins where offered)</span>';
+  });
+}
+
+function renderProps(first) {
+  const m = state.mk;
+  if (first || !$('props-period')) {
+    $('props').innerHTML = `
+      <h2>Player props</h2>
+      <p class="dim">Full-game numbers are ESPN's box score; period numbers and power play goals/points come from the play-by-play.
+        Shootouts don't count toward player props or goalscorer markets; 3rd period props exclude overtime.</p>
+      <div class="toolbar">
+        <label class="inline">Team <select id="props-team"><option value="">Both teams</option><option>${esc(m.away.abbr)}</option><option>${esc(m.home.abbr)}</option></select></label>
+        <label class="inline">Period <select id="props-period">${m.propPeriods.map(p => `<option value="${p.key}">${esc(p.label)}</option>`).join('')}</select></label>
+      </div>
+      <div id="props-body"></div>`;
+    $('props-team').addEventListener('change', () => renderProps(false));
+    $('props-period').addEventListener('change', () => renderProps(false));
+  }
+  const team = $('props-team').value, period = $('props-period').value, game = period === 'GAME';
+  const keep = r => !team || r.team === team;
+  const pl = m.players(period).filter(keep).filter(p => p.played || !game);
+  const rows = pl.map(p => `<tr><th>${esc(p.name)} <span class="dim">${esc(p.team)}</span></th>
+    <td><strong>${p.g}</strong></td><td>${p.a}</td><td><strong>${p.pts}</strong></td><td>${p.sog}</td><td>${p.ppg}</td><td>${p.ppp}</td><td>${p.blk}</td><td>${p.hits}</td>
+    ${game ? `<td>${esc(p.toi)}</td><td>${esc(p.pm)}</td><td>${p.pim}</td><td>${p.allThree ? '<strong>Yes</strong>' : DASH}</td>` : ''}</tr>`).join('');
+  const head = ['Player', 'G', 'A', 'PTS', 'SOG', 'PPG', 'PPP', 'BLK', 'Hits', ...(game ? ['TOI', '+/-', 'PIM', 'Goal in all 3 periods'] : [])];
+  const inPer = s => game || (period === 'OT' ? s.period >= 4 : `P${s.period}` === period);
+  const sc = m.scorers.filter(inPer);
+  const anytime = {};
+  for (const s of sc.filter(keep)) (anytime[`${s.team}|${s.name}`] ??= { ...s, k: 0 }).k++;
+  const gl = m.goalies.filter(keep).map(g => `<tr><th>${esc(g.name)} <span class="dim">${esc(g.team)}</span></th><td><strong>${g.sv}</strong></td><td>${g.sa}</td><td>${g.ga}</td>
+    <td>${esc(g.svPct)}</td><td>${esc(g.toi)}</td><td>${g.starter ? 'Yes' : 'No'}</td>
+    <td>${!g.starter ? '<span class="dim">Void (didn\'t start)</span>' : !g.fullGame ? '<span class="dim">Void (didn\'t play the whole game)</span>' : g.ga === 0 ? '<strong>Yes</strong>' : 'No'}</td></tr>`).join('');
+  $('props-body').innerHTML = `
+    <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="dim small">PTS = goals + assists. PPG/PPP = power play goals/points. ${game ? 'Players with no ice time are left out (props void).' : 'Players who did nothing counted here in the period are left out.'}</p>
+    <h3>Goalscorers ${game ? '' : `<span class="dim">(${esc(m.propPeriods.find(p => p.key === period).label)})</span>`}</h3>
+    ${sc.length ? `<table class="mkt-table"><tbody>
+      <tr><th>First goalscorer</th><td><strong>${esc(sc[0].name)}</strong> <span class="dim">${esc(sc[0].team)}, ${esc(sc[0].when)}</span></td></tr>
+      <tr><th>Last goalscorer</th><td><strong>${esc(sc[sc.length - 1].name)}</strong> <span class="dim">${esc(sc[sc.length - 1].team)}, ${esc(sc[sc.length - 1].when)}</span></td></tr>
+      <tr><th>Anytime goalscorers</th><td>${Object.values(anytime).map(a => `<strong>${esc(a.name)}</strong>${a.k > 1 ? ` ×${a.k}` : ''}`).join(', ') || '—'}</td></tr>
+      </tbody></table>
+      <table class="mkt-table num props"><thead><tr><th>#</th><th>Scorer</th><th>When</th><th>Strength</th><th>Assists</th></tr></thead><tbody>
+      ${sc.filter(keep).map(s => `<tr><td>${s.n}</td><th>${esc(s.name)} <span class="dim">${esc(s.team)}</span></th><td>${esc(s.when)}</td><td>${esc(s.strength)}</td><td>${esc(s.assists.join(', ') || '—')}</td></tr>`).join('')}
+      </tbody></table>` : '<p class="dim">No goals ("No Goalscorer" wins where offered; player selections lose).</p>'}
+    <p class="dim small">Shootout goals don't count. ESPN doesn't mark own goals; the official NHL scoresheet credits them to an opposing player.</p>
+    ${game ? `<h3>Goalies</h3>
+    <table class="mkt-table num props"><thead><tr><th>Goalie</th><th>Saves</th><th>Shots against</th><th>GA</th><th>SV%</th><th>TOI</th><th>Started</th><th>Shutout</th></tr></thead><tbody>${gl}</tbody></table>
+    <p class="dim small">Goalie props need the goalie to start. A shutout needs the goalie to play the whole game without conceding (shootouts don't count).</p>` : ''}
+    <h3>Most …</h3>
+    <table class="mkt-table"><tbody>${m.leaders(period, team).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
+    <p class="dim small">${team ? `${esc(team)} players only.` : 'Both teams.'} Ties are dead heats.</p>`;
+}
+
+// ---------- routing & events ----------
+function route() {
+  const id = new URLSearchParams(location.hash.slice(1)).get('game');
+  if (id && /^\d+$/.test(id)) { openGame(id, false); return; }
+  $('game-view').hidden = true;
+  $('games-view').hidden = false;
+}
+$('games-list').addEventListener('click', e => { const c = e.target.closest('.game-card'); if (c) openGame(c.dataset.id); });
+$('team-filter').addEventListener('input', renderGames);
+$('link-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  setStatus($('games-status'), 'Finding game…');
+  try {
+    const r = await resolveLink($('link-input').value);
+    if (r.error) { setStatus($('games-status'), r.error, true); return; }
+    setStatus($('games-status'), '');
+    openGame(r.id);
+  } catch (err) { setStatus($('games-status'), `Couldn't look up that game (${err.message}).`, true); }
+});
+$('back-btn').addEventListener('click', () => { history.pushState(null, '', location.pathname); route(); });
+$('refresh-btn').addEventListener('click', () => state.game && loadGame(state.game.id, false));
+window.addEventListener('popstate', route);
+state.gamesLoaded = loadGames();
+route();

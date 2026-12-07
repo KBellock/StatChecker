@@ -178,3 +178,22 @@ tr.hl td { background: var(--hl); }
 .linescore th, .linescore td { text-align: center; }
 .linescore tbody th { text-align: left; width: auto; }
 #date-input { padding: 7px 8px; }
+
+/* ---------- section headings ---------- */
+/* Big sections (Drive results, All made field goals, Market results, Player props) */
+details.section > summary, #all-fg > summary, .markets h2 {
+  font-size: 1.4rem; font-weight: 800; color: var(--text);
+  margin: 28px 0 10px; padding-top: 14px; border-top: 2px solid var(--border);
+}
+details.section > summary, #all-fg > summary { list-style-position: inside; }
+details.section > summary::marker, #all-fg > summary::marker { color: var(--accent); }
+details.section:not([open]) > summary::after, #all-fg:not([open]) > summary::after {
+  content: ' (show)'; font-size: .85rem; font-weight: 600; color: var(--accent);
+}
+.markets { margin-top: 8px; }
+/* Sub-sections (Score by period, Game result, Passing, Goalscorers, …) */
+.markets h3 {
+  font-size: 1.12rem; font-weight: 700; color: var(--text);
+  margin: 26px 0 8px; padding-left: 10px; border-left: 4px solid var(--accent);
+}
+.markets h3 .dim { font-size: .85rem; font-weight: 500; }

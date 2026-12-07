@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NFL – StatChecker</title>
-  <link rel="stylesheet" href="styles.css?v=20261207m">
+  <link rel="stylesheet" href="styles.css?v=20261207r">
 </head>
 <body>
   <nav class="sitenav">
@@ -45,16 +45,19 @@
       <button id="back-btn" class="link-btn">&larr; All games</button>
       <div id="game-header" class="game-header"></div>
 
-      <div class="toolbar drive-filters">
-        <label>Team <select id="drive-team"></select></label>
-        <label>Result <select id="result-filter"></select></label>
-        <label class="check"><input type="checkbox" id="show-plays"> Show plays</label>
-        <button type="button" id="refresh-btn" class="secondary" title="Reload (for live games)">Refresh</button>
-      </div>
-
+      <div class="toolbar"><button type="button" id="refresh-btn" class="secondary" title="Reload (for live games)">Refresh</button></div>
       <div id="game-status" class="status"></div>
-      <div id="summary"></div>
-      <div id="drives"></div>
+
+      <details id="drives-section" class="section" open>
+        <summary>Drive results</summary>
+        <div class="toolbar drive-filters">
+          <label>Team <select id="drive-team"></select></label>
+          <label>Result <select id="result-filter"></select></label>
+          <label class="check"><input type="checkbox" id="show-plays"> Show plays</label>
+        </div>
+        <div id="summary"></div>
+        <div id="drives"></div>
+      </details>
       <section id="markets" class="markets"></section>
       <section id="props" class="markets"></section>
     </section>
@@ -63,10 +66,10 @@
   <footer>Data: ESPN's public NFL game feed (the same drives as nfl.com's "All Drives"). Player totals are added up from the play-by-play
     and can differ by a yard or two from official box scores after stat corrections. Unofficial tool.</footer>
 
-  <script src="nfl-parse.js?v=20261207m"></script>
-  <script src="markets.js?v=20261207m"></script>
-  <script src="props.js?v=20261207m"></script>
-  <script src="gamebook-check.js?v=20261207m"></script>
-  <script src="football.js?v=20261207m"></script>
+  <script src="nfl-parse.js?v=20261207r"></script>
+  <script src="markets.js?v=20261207r"></script>
+  <script src="props.js?v=20261207r"></script>
+  <script src="gamebook-check.js?v=20261207r"></script>
+  <script src="football.js?v=20261207r"></script>
 </body>
 </html>

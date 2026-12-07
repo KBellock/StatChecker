@@ -702,4 +702,11 @@ for (const id of ['drive-team', 'result-filter', 'show-plays']) $(id).addEventLi
 $('refresh-btn').addEventListener('click', () => state.game && loadGame(state.game.id, false));
 window.addEventListener('popstate', route);
 
+// Remember whether the drive results are open or collapsed.
+const drivesSection = $('drives-section');
+if (drivesSection) {
+  if (localStorage.getItem('drivesOpen') === '0') drivesSection.open = false;
+  drivesSection.addEventListener('toggle', () => localStorage.setItem('drivesOpen', drivesSection.open ? '1' : '0'));
+}
+
 route();

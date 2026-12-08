@@ -311,7 +311,7 @@ function parseGame(id, data) {
   });
 
   return {
-    id, away, home, drives,
+    id, away, home, drives, fullName,
     status: comp.status?.type?.shortDetail || comp.status?.type?.description || '',
     week: data.header.week, season: data.header.season,
   };
@@ -362,10 +362,40 @@ function renderDataCheck() {
           (${d.box - d.pbp > 0 ? '+' : ''}${d.box - d.pbp})</li>`).join('')}</ul>
         <span class="dim">Usually an official stat correction not reflected in the play text, or a play missing from ESPN's play-by-play.
         ${state.gameBook?.pdf ? `The ${gameBookLink(state.gameBook, true)} has the official play-by-play.` : ''}</span></div>`;
-  const full = html + gameBookOffenseHtml(diffs);
+  const full = html + injuriesHtml() + gameBookOffenseHtml(diffs);
   box.innerHTML = full;
   const pbox = $('props-data-check');
   if (pbox) pbox.innerHTML = full;
+}
+
+// In-game injuries (Fair Play injury protection): who got hurt, when, and whether they were ruled out. ESPN's play-by-play
+// has "was injured during the play" and "has returned"; the game book adds "return is Questionable" and "is Out of the game".
+function injuriesHtml() {
+  if (!window.Injuries || !state.raw) return '';
+  const plays = (state.raw.drives?.previous || []).flatMap(d => d.plays || [])
+    .map(p => ({ period: p.period?.number, clock: p.clock?.displayValue, text: p.text || '', source: 'ESPN' }));
+  const book = state.gbPages ? window.Injuries.fromGameBook(state.gbPages) : [];
+  const rows = window.Injuries.build([...plays, ...book]);
+  const q = n => (n > 4 ? 'OT' : `Q${n}`);
+  const half = n => (n <= 2 ? '1st half' : '2nd half');
+  const when = e => `${q(e.period)} ${esc(e.clock || '')}${e.source === 'game book' ? '†' : ''}`;
+  const canBook = CFG.league === 'nfl' && state.gameBook?.pdf;
+  if (!rows.length) {
+    return `<p class="dim small">No in-game injuries in ESPN's play-by-play${state.gbPages ? ' or the official game book' : ''}.${canBook && !state.gbPages ? ' The game book also lists "questionable to return" and "out of the game" updates: use the game book check below.' : ''}</p>`;
+  }
+  const label = { injured: 'Injured on the play', returned: 'Returned to the game', return: 'Return', out: 'Ruled out of the game' };
+  return `<div class="data-warn"><strong>In-game injuries</strong> <span class="dim">(Fair Play: a player ruled out with an injury in the 1st half is refunded in cash, in the 2nd half in FanCash)</span>
+    <div class="table-wrap-x"><table class="mkt-table props"><thead><tr><th>Player</th><th>Status</th><th>First injury</th><th>Ruled out</th><th>Updates</th></tr></thead><tbody>
+    ${rows.map(r => {
+      const first = r.injuries[0] || r.events[0];
+      return `<tr><th>${esc(state.game.fullName(r.team, r.name))} <span class="dim">${esc(r.team)}</span></th>
+        <td><strong>${esc(r.state)}</strong></td>
+        <td>${r.injuries[0] ? `${when(first)} · ${half(first.period)}` : `<span class="dim">No injury play listed; first update</span> ${when(first)} · ${half(first.period)}`}</td>
+        <td>${r.out ? `${when(r.out)} · ${half(r.out.period)}` : DASH}</td>
+        <td class="dim">${r.events.map(e => `${esc(label[e.kind])}${e.status ? ` ${esc(e.status.toLowerCase())}` : ''} ${when(e)}`).join('<br>')}</td></tr>`;
+    }).join('')}</tbody></table></div>
+    <span class="dim">Times are the game clock of the play; † = a game book update, timed by the play it follows. ${canBook && !state.gbPages ? 'ESPN leaves out "questionable to return" and "out of the game" updates: run the game book check below to add them.' : state.gbPages ? 'Includes the official game book\'s injury updates.' : ''}
+    A player who isn't ruled out but doesn't come back may still qualify; check the team's in-game announcements.</span></div>`;
 }
 
 // The game book part of the data check: a button, then the comparison once it has run.

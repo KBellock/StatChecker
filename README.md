@@ -147,6 +147,13 @@ counts special-teams tackles and tackles after a turnover, which the game book l
 official defensive table to settle tackle props on. Tested on all 13 week-13 game books: 535 players; every
 difference (153 players) came from special-teams or after-turnover tackles.
 
+## In-game injuries (NFL, NCAA Football)
+
+For the sportsbook's Fair Play injury protection, football game pages list players hurt during the game (`injuries.js`):
+when they were injured (quarter, clock, 1st or 2nd half), whether they returned, and when they were ruled out. ESPN's
+play-by-play has "was injured during the play" and "has returned to the game"; the official NFL game book adds the
+"return is Questionable" and "is Out of the game" updates ESPN leaves out, merged in after the game book check runs.
+
 ## NCAA Basketball
 
 Works like the NBA page (field goal checker, market results, player props) for men's Division I games from the last

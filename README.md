@@ -1,11 +1,12 @@
-# StatChecker (NBA · NFL · MLB · NHL · NCAA Football · NCAA Basketball)
+# StatChecker (NBA · NFL · MLB · NHL · Soccer · NCAA Football · NCAA Basketball)
 
-Six pages, linked from the nav bar at the top:
+Seven pages, linked from the nav bar at the top:
 
 - `index.html`: **NBA Field Goal Checker**
 - `nfl.html`: **NFL Drive Results**
 - `mlb.html`: **MLB** line score, market results and player props
 - `nhl.html`: **NHL** market results and player props
+- `soccer.html`: **Soccer** market results and player props (every league ESPN covers)
 - `ncaaf.html`: **NCAA Football Drive Results**
 - `ncaab.html`: **NCAA Basketball** (men's Division I)
 
@@ -206,6 +207,26 @@ ESPN's shots on goal, missed shots, blocked attempts, goals and power play goals
 
 Checked against the box scores of 104 games (incl. 9 OT and 7 shootout games): per-period player goals, assists,
 shots on goal, blocked shots and hits add up exactly to the official totals.
+
+## Soccer
+
+`soccer.html` uses ESPN's all-leagues soccer feed (`soccer.js`, `soccer-markets.js`): pick a day from the last 14 (one day's
+matches load at a time, grouped by league) or paste an ESPN match link. Everything settles on regulation time (90 minutes +
+stoppage) per the soccer house rules; extra time and shootouts are shown separately for the markets that use them.
+
+- Match result, draw no bet, double chance, correct score, HT/FT, BTTS, clean sheets, win either/both halves, odd/even,
+  2UP, first/last team to score, method of victory, extra time and the penalty shootout kick by kick.
+- A settlement tool for Asian handicaps, goal lines, corner lines and card totals, including quarter lines (half win/half loss).
+- Timed markets: goals, corners (when awarded), cards and penalties between any two minutes, and the result after X minutes.
+- Corners from ESPN's commentary ("Corner Awarded"), cross-checked with its match stats; corners awarded right before the
+  whistle are flagged because match corner markets count corners taken. Some leagues have no corner-by-corner data, so only
+  the match totals are shown.
+- Player props: regulation goals (own goals excluded), assists, shots, shots on target, fouls, offsides, cards and saves;
+  starters taken off in the 1st half are marked void, players who didn't play are listed as void.
+- Warnings when ESPN's goal list doesn't add up to its score by half (results then use the score by half), when there are no
+  match events, or when a match went to extra time (ESPN's player stats then include extra time).
+
+Stat props settle on the sportsbook's official data provider, so ESPN's shots/fouls/tackles are a guide for close lines.
 
 ## Hosting on GitHub Pages
 

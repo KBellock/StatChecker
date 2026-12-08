@@ -25,11 +25,14 @@ e.g. `.../#game=401937096&fg=12`.
 
 ### Lightning markets
 
-Under the field goal checker, type a lightning market like `Q3 02:00-01:01 3 Point Fg Scored`, `Q3 02:00-01:01 both teams to
-score`, `Q4 5:00-4:01 MIA to score` or `H2 2:00-1:01 points scored` (college halves), or pick a quarter for a minute-by-minute
-table: 3-pointer scored (either team) and both teams to score, with each team's points and the plays. A window runs from its
-first time down to the second before the next window (02:00-01:01 includes 1:01; a play at 1:00 is in the next minute), and
-the last minute is 01:00-00:00. Free throws count as scoring for "both teams to score".
+Under the field goal checker, type a lightning market as listed and get the result with the plays behind it:
+`Q3 02:00-01:01 3 Point Fg Scored`, `Q3 02:00-01:01 both teams to score`, `Q3 08:00-04:01 result` (3-way, draw if level),
+`Q3 08:00-04:01 total points o 9.5`, `Q4 5:00-4:01 MIA to score`, `team to score 50th point` (the game's Xth point; free
+throws count point by point) and `Q3 5:00 type of next field goal` (4-way: home/away, 2 or 3 pointer; free throws skipped).
+College halves work as `H2 2:00-1:01 …`. Or pick a period and 1- or 4-minute windows for a table with 3 point FG scored, both
+teams to score, result, total and each team's points. A window runs from its first time down to the second before the next
+window (02:00-01:01 includes 1:01; a play at 1:00 is in the next minute); the last window ends at 00:00. All points, free
+throws included, count for both teams to score, result and totals.
 
 ### Market results and player props
 

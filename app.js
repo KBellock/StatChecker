@@ -570,41 +570,75 @@ function lightningResult(period, startSec, endSec, market) {
   const ps = inWindow(period, startSec, endSec);
   const a = state.game.away.tricode, h = state.game.home.tricode;
   const pts = t => ps.filter(p => p.team === t).reduce((n, p) => n + p.points, 0);
+  const split = `${a} ${pts(a)}, ${h} ${pts(h)}`;
   if (market.kind === 'three') {
     const threes = ps.filter(p => p.three);
-    return { yes: threes.length > 0, plays: threes, note: threes.length ? '' : 'None made in this stretch.' };
+    return { answer: threes.length ? 'Yes' : 'No', yes: threes.length > 0, plays: threes, note: threes.length ? '' : 'None made in this stretch.' };
   }
-  if (market.kind === 'btts') {
-    return { yes: pts(a) > 0 && pts(h) > 0, plays: ps, note: `${a} ${pts(a)} pts, ${h} ${pts(h)} pts (free throws count as scoring).` };
-  }
+  if (market.kind === 'btts') return { answer: pts(a) > 0 && pts(h) > 0 ? 'Yes' : 'No', yes: pts(a) > 0 && pts(h) > 0, plays: ps, note: `${split} (free throws count).` };
   if (market.kind === 'team') {
     const mine = ps.filter(p => p.team === market.team);
-    return { yes: mine.length > 0, plays: mine, note: `${market.team} ${pts(market.team)} pts.` };
+    return { answer: mine.length ? 'Yes' : 'No', yes: mine.length > 0, plays: mine, note: `${market.team} ${pts(market.team)} pts.` };
   }
-  return { yes: ps.length > 0, plays: ps, note: `${a} ${pts(a)} pts, ${h} ${pts(h)} pts.` };
+  if (market.kind === 'result') {
+    const w = pts(a) > pts(h) ? a : pts(h) > pts(a) ? h : 'Draw';
+    return { answer: w, yes: true, plays: ps, note: `${split}.` };
+  }
+  if (market.kind === 'total') {
+    const t = pts(a) + pts(h);
+    const ans = market.line == null ? String(t) : t > market.line ? `Over ${market.line}` : t < market.line ? `Under ${market.line}` : `Push (exactly ${market.line})`;
+    return { answer: ans, yes: true, plays: ps, note: `Total ${t} (${split}).` };
+  }
+  return { answer: ps.length ? 'Yes' : 'No', yes: ps.length > 0, plays: ps, note: `${split}.` };
 }
-// "Q3 02:00-01:01 3 Point Fg Scored", "Q3 2:00-1:01 both teams to score", "OT 4:00-3:01 MIA to score"
+// Which team scored the game's Xth point. Free throws count one point at a time, so a 3-pointer from 48 to 51 scores the 50th.
+function xthPoint(x) {
+  let total = 0;
+  for (const p of state.scoring || []) {
+    if (total + p.points >= x) return { team: p.team, play: p, before: total };
+    total += p.points;
+  }
+  return null;
+}
+// The next made field goal (free throws skipped) at or after a moment on the clock.
+function nextFieldGoal(period, sec) {
+  return (state.scoring || []).find(p => !p.ft && (p.period > period || (p.period === period && p.sec != null && p.sec <= sec))) || null;
+}
+// "Q3 02:00-01:01 3 Point Fg Scored", "Q3 2:00-1:01 both teams to score", "Q4 8:00-4:01 result", "Q2 4:00-0:00 total points o 9.5",
+// "OT 4:00-3:01 MIA to score", "team to score 50th point", "Q3 5:00 type of next field goal"
 function parseLightning(text) {
   const t = String(text || '').trim();
+  const lower = t.toLowerCase();
+  const teams = [state.game.away.tricode, state.game.home.tricode];
+  const xm = /(\d+)\s*(?:st|nd|rd|th)?\s*point/i.exec(t);
+  if (xm && /team to score|to score the|score the \d|\bpoint\b/i.test(t) && !/total|both|result|\d{1,2}:\d{2}/i.test(t)) {
+    return { kind: 'xth', x: Number(xm[1]), label: `Team to score point ${xm[1]}` };
+  }
   const pm = /\b(?:Q([1-4])|([1-4])(?:st|nd|rd|th)?\s*(?:Q|quarter)|H([12])|([12])(?:st|nd)?\s*(?:H|half)|OT\s*(\d)?)\b/i.exec(t);
-  const cm = /(\d{1,2}:\d{2})\s*[-–to]+\s*(\d{1,2}:\d{2})/i.exec(t);
-  if (!pm || !cm) return { error: 'Write it like "Q3 02:00-01:01 3 Point Fg Scored" or "Q3 02:00-01:01 both teams to score".' };
+  const cm = /(\d{1,2}:\d{2})\s*(?:[-–]|to)\s*(\d{1,2}:\d{2})/i.exec(t);
+  const one = /(\d{1,2}:\d{2})/.exec(t);
+  if (!pm || !one) return { error: 'Write it like "Q3 02:00-01:01 3 Point Fg Scored", "Q3 02:00-01:01 both teams to score", "Q3 08:00-04:01 result", "Q3 08:00-04:01 total points o 9.5", "Q3 5:00 next field goal" or "team to score 50th point".' };
   let period;
   if (pm[1] || pm[2]) period = Number(pm[1] || pm[2]);
   else if (pm[3] || pm[4]) period = Number(pm[3] || pm[4]);
   else period = HOOPS.regPeriods + Number(pm[5] || 1);
+  if (/next (field goal|fg|basket)|type of next/i.test(t)) return { kind: 'nextfg', period, sec: clockSecs(one[1]), label: 'Type of next field goal (4-way)' };
+  if (!cm) return { error: 'Give a time window like "02:00-01:01".' };
   let startSec = clockSecs(cm[1]), endSec = clockSecs(cm[2]);
   if (startSec < endSec) [startSec, endSec] = [endSec, startSec];
   const rest = t.slice(cm.index + cm[0].length).toLowerCase();
-  const teams = [state.game.away.tricode, state.game.home.tricode];
   const team = teams.find(x => new RegExp(`\\b${x}\\b`, 'i').test(rest));
   let market;
-  if (/\b3\s*-?\s*(pt|point|pointer|pts)|three/.test(rest)) market = { kind: 'three', label: '3-point field goal scored (either team)' };
+  if (/\b3\s*-?\s*(pt|point|pointer|pts)|three/.test(rest)) market = { kind: 'three', label: '3 point FG scored (either team)' };
   else if (/both teams/.test(rest)) market = { kind: 'btts', label: 'Both teams to score' };
+  else if (/total/.test(rest)) {
+    const lm = /(?:o|u|over|under|line)?\s*(\d+(?:\.\d+)?)\s*$/.exec(rest.replace(/total\s*points?/, '').trim());
+    market = { kind: 'total', line: lm ? Number(lm[1]) : null, label: 'Total points' };
+  } else if (/result|winner|3-?way|draw|moneyline/.test(rest)) market = { kind: 'result', label: 'Result (3-way)' };
   else if (team) market = { kind: 'team', team, label: `${team} to score` };
   else if (/score|point|basket/.test(rest)) market = { kind: 'any', label: 'Points scored (either team)' };
-  else return { error: 'Market not recognised. Supported: "3 Point Fg Scored", "both teams to score", "<team> to score", "points scored".' };
-  return { period, startSec, endSec, market };
+  else return { error: 'Market not recognised. Supported: 3 Point FG Scored, both teams to score, result, total points (o/u line), <team> to score, next field goal, team to score Xth point.' };
+  return { kind: 'window', period, startSec, endSec, market };
 }
 function renderLightning(first) {
   const el = $('lightning');
@@ -614,16 +648,21 @@ function renderLightning(first) {
     el.innerHTML = `
       <h2>Lightning markets</h2>
       <form id="lt-form" class="race-form">
-        <input id="lt-input" type="text" placeholder="e.g. Q3 02:00-01:01 3 Point Fg Scored" autocomplete="off" style="min-width:340px">
+        <input id="lt-input" type="text" placeholder="e.g. Q3 02:00-01:01 3 Point Fg Scored" autocomplete="off" style="min-width:380px">
         <button type="submit">Check</button>
       </form>
       <div id="lt-result"></div>
-      <div class="toolbar"><label class="inline">Minute by minute <select id="lt-period"></select></label></div>
+      <div class="toolbar"><label class="inline">Period <select id="lt-period"></select></label>
+        <label class="inline">Windows <select id="lt-len"><option value="1">1 minute</option><option value="4">4 minutes</option></select></label></div>
       <div id="lt-table"></div>
       <p class="dim small">Each window runs from its first time down to the last second before the next window (02:00-01:01 includes 1:01, a play at
-        1:00 is in the next minute). "Both teams to score" counts any points, free throws included. Times are ESPN's play-by-play clock.</p>`;
+        1:00 is in the next minute). Both teams to score, result and total points count all points, free throws included. Type the market
+        as listed, e.g. <em>Q3 02:00-01:01 3 Point Fg Scored</em>, <em>Q3 02:00-01:01 both teams to score</em>, <em>Q3 08:00-04:01 result</em>,
+        <em>Q3 08:00-04:01 total points o 9.5</em>, <em>team to score 50th point</em> or <em>Q3 5:00 type of next field goal</em> (4-way: home/away,
+        2 or 3 pointer, free throws skipped). Times are ESPN's play-by-play clock.</p>`;
     $('lt-form').addEventListener('submit', e => { e.preventDefault(); showLightning(); });
     $('lt-period').addEventListener('change', renderLightningTable);
+    $('lt-len').addEventListener('change', renderLightningTable);
   }
   const sel = $('lt-period');
   const keep = sel.value;
@@ -639,29 +678,45 @@ function showLightning() {
   const q = parseLightning($('lt-input').value);
   const out = $('lt-result');
   if (q.error) { out.innerHTML = `<p class="status error">${esc(q.error)}</p>`; return; }
+  const line = (title, answer, note, plays = []) => `<p class="result-line"><strong>${title}:</strong> <strong class="yes">${esc(answer)}</strong>
+    ${note ? `<span class="dim">${esc(note)}</span>` : ''}</p>${playList(plays)}`;
+  if (q.kind === 'xth') {
+    const r = xthPoint(q.x);
+    out.innerHTML = r ? line(esc(q.label), r.team, `${periodLabel(r.play.period)} ${r.play.clock}: score went from ${r.before} to ${r.before + r.play.points} total points.`, [r.play])
+      : line(esc(q.label), state.game.state === 'post' ? 'Not reached' : 'Not reached yet', `${(state.scoring || []).reduce((n, p) => n + p.points, 0)} points scored in all.`);
+    return;
+  }
+  if (q.kind === 'nextfg') {
+    const p = nextFieldGoal(q.period, q.sec);
+    const side = p && (p.team === state.game.home.tricode ? 'Home' : 'Away');
+    out.innerHTML = p ? line(`${esc(periodLabel(q.period))} from ${mmss(q.sec)} · ${esc(q.label)}`, `${side} team ${p.three ? '3 pointer' : '2 pointer'} (${p.team})`, `Free throws are skipped.`, [p])
+      : line(`${esc(periodLabel(q.period))} from ${mmss(q.sec)} · ${esc(q.label)}`, state.game.state === 'post' ? 'No field goal' : 'None yet', '');
+    return;
+  }
   const r = lightningResult(q.period, q.startSec, q.endSec, q.market);
-  const played = (state.scoring || []).some(p => p.period > q.period || (p.period === q.period && p.sec != null && p.sec <= q.endSec - 1))
-    || state.game.state === 'post';
-  out.innerHTML = `<p class="result-line"><strong>${esc(periodLabel(q.period))} ${mmss(q.startSec)}-${mmss(q.endSec)} · ${esc(q.market.label)}:</strong>
-    <span class="${r.yes ? 'yes' : ''}"><strong>${r.yes ? 'Yes' : played ? 'No' : 'No (so far)'}</strong></span> <span class="dim">${esc(r.note)}</span></p>${playList(r.plays)}`;
+  const done = state.game.state === 'post' || (state.scoring || []).some(p => p.period > q.period || (p.period === q.period && p.sec != null && p.sec <= q.endSec - 1));
+  const ans = !done && (r.answer === 'No' || q.market.kind === 'result' || q.market.kind === 'total') ? `${r.answer} (so far)` : r.answer;
+  out.innerHTML = line(`${esc(periodLabel(q.period))} ${mmss(q.startSec)}-${mmss(q.endSec)} · ${esc(q.market.label)}`, ans, r.note, r.plays);
 }
 function renderLightningTable() {
   const period = Number($('lt-period').value) || 1;
+  const len = Number($('lt-len')?.value) || 1;
   const mins = periodMins(period);
-  // 12:00-11:01, 11:00-10:01, … 02:00-01:01, then 01:00-00:00 (down to the buzzer).
+  // 1 minute: 12:00-11:01, … 02:00-01:01, then 01:00-00:00 (down to the buzzer). 4 minutes: 12:00-08:01, 08:00-04:01, 04:00-00:00.
   const rows = [];
-  for (let m = mins; m >= 1; m--) {
-    const start = m * 60, end = m === 1 ? 0 : (m - 1) * 60 + 1;
+  for (let m = mins; m >= 1; m -= len) {
+    const start = m * 60, endMin = Math.max(0, m - len), end = endMin === 0 ? 0 : endMin * 60 + 1;
     rows.push({ label: `${mmss(start)}-${mmss(end)}`, s: start, e: end });
   }
   const yn = b => (b ? '<strong class="yes">Yes</strong>' : '<span class="dim">No</span>');
-  $('lt-table').innerHTML = `<div class="table-wrap-x"><table class="mkt-table num props"><thead><tr><th>${esc(periodLabel(period))} minute</th>
-    <th>3-pointer scored</th><th>Both teams to score</th><th>${esc(state.game.away.tricode)} pts</th><th>${esc(state.game.home.tricode)} pts</th><th>Plays</th></tr></thead><tbody>
+  $('lt-table').innerHTML = `<div class="table-wrap-x"><table class="mkt-table num props"><thead><tr><th>${esc(periodLabel(period))} ${len === 1 ? "minute" : "window"}</th>
+    <th>3 point FG scored</th><th>Both teams to score</th><th>Result</th><th>Total</th><th>${esc(state.game.away.tricode)} pts</th><th>${esc(state.game.home.tricode)} pts</th><th>Plays</th></tr></thead><tbody>
     ${rows.map(r => {
       const ps = inWindow(period, r.s, r.e);
       const a = ps.filter(p => p.team === state.game.away.tricode).reduce((n, p) => n + p.points, 0);
       const h = ps.filter(p => p.team === state.game.home.tricode).reduce((n, p) => n + p.points, 0);
-      return `<tr><th>${r.label}</th><td>${yn(ps.some(p => p.three))}</td><td>${yn(a > 0 && h > 0)}</td><td>${a}</td><td>${h}</td>
+      const res = a > h ? state.game.away.tricode : h > a ? state.game.home.tricode : 'Draw';
+      return `<tr><th>${r.label}</th><td>${yn(ps.some(p => p.three))}</td><td>${yn(a > 0 && h > 0)}</td><td><strong>${esc(res)}</strong></td><td>${a + h}</td><td>${a}</td><td>${h}</td>
         <td class="dim wrap">${ps.map(p => `${esc(p.clock)} ${esc(p.team)} ${p.three ? '3PT' : p.ft ? 'FT' : '2PT'}`).join(', ')}</td></tr>`;
     }).join('')}</tbody></table></div>`;
 }

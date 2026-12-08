@@ -283,6 +283,15 @@ judge's scorecard. From those it settles fight winner, method of victory (unanim
 judges' scores), go the distance, round betting, winning minute, total rounds (X.5 split at 2:30 of the next round) and fight
 spread (stoppage covers; a decision uses the combined judges' points).
 
+**Official results from ufcstats.com:** ufcstats.com (the source the house rules grade stats and exact method on) puts a
+browser check in front of every page, so it can't be read automatically. Instead, open the fight there, select the page,
+copy and paste it into the fight's box (`ufcstats-parse.js` reads it; it's saved in that browser). The fight is then settled on
+the official result (exact method such as "KO/TKO — Punches to Head On Ground", DQ, no contest), with any differences from ESPN
+listed, plus the official stats (knockdowns, significant and total strikes, takedowns, submission attempts, control time,
+strikes by target and position, significant strikes by round) and stat markets: most significant strikes / takedowns (ties
+lose), in-every-round markets and an Over/Under tool per fighter or combined. Expand "Per round" on ufcstats.com before
+copying to get takedowns and knockdowns by round.
+
 ESPN marks its results "unofficial", doesn't split KO from TKO, and has no disqualification, technical decision or no-contest
 detail; the page flags fights where ESPN is missing the method or its winner disagrees with the scorecards. Stat props and the
 exact method settle on ufcstats.com per the house rules; the page links there (reading it automatically would need a scheduled

@@ -62,12 +62,16 @@
     }
     if (cards && !wentDistance && done) notes.push('The fight ended early but went to the scorecards: a technical decision or technical draw. Check the official result.');
     const decision = method === 'Decision' || isDraw;
-    const stoppage = /KO|Submission|Stoppage/.test(method);
+    // Disqualification: a win inside the distance for spread, round betting and "go the distance" (No).
+    const stoppage = /KO|Submission|Stoppage|Disqualification/.test(method);
+    const noContest = method === 'No Contest';
     const winnerName = f.winner != null ? P(f.winner) : isDraw ? 'Draw' : '—';
 
     const rows = { result: [], time: [] };
-    if (done) {
-      const exact = method === 'Decision' ? decisionType || 'Decision' : method;
+    if (done && noContest) {
+      rows.result.push(['All markets', 'Void (No Contest)', `${f.exact || 'No Contest'}: all bets are void except markets already decided before the fight was stopped`]);
+    } else if (done) {
+      const exact = f.exact || (method === 'Decision' ? decisionType || 'Decision' : method);
       rows.result.push(
         ['Fight winner (moneyline)', winnerName, isDraw ? `${decisionType}: the Draw wins where offered; 2-way moneyline bets are void` : ''],
         ['Method of victory', isDraw ? decisionType : f.winner != null ? `${P(f.winner)} by ${exact}` : '—', method === 'Stoppage' ? 'Stoppage type not in ESPN data' : ''],
@@ -95,6 +99,7 @@
     // Fight spread: a stoppage (or DQ) win covers any spread; a decision uses the combined judges' points.
     function spread(side, value) {
       if (!done) return { label: 'Not decided yet', detail: '' };
+      if (noContest) return { label: 'Void (No Contest)', detail: '' };
       if (stoppage) return { label: f.winner === side ? 'Win' : 'Loss', detail: `${P(f.winner)} won inside the distance` };
       if (!f.judges) return { label: "Can't settle (no scorecards)", detail: '' };
       const mine = f.judges[side].reduce((a, b) => a + b, 0), theirs = f.judges[1 - side].reduce((a, b) => a + b, 0);
@@ -104,13 +109,14 @@
     // Total rounds with any line (X.5): Under if the fight ended before round X+1's 2:30.
     function totalRounds(line, ou) {
       if (!done || elapsed == null) return { label: 'Not decided yet', detail: '' };
+      if (noContest) return { label: 'Void (No Contest)', detail: '' };
       const cut = Math.floor(line) * ROUND_SECS + (line % 1 ? 150 : 0);
       const under = !decision && (line % 1 ? elapsed < cut : elapsed <= cut);
       const res = line % 1 === 0 && !decision && elapsed === cut ? 'Push' : under ? 'Under' : 'Over';
       return { label: res === 'Push' ? 'Push (void)' : (ou === 'over') === (res === 'Over') ? 'Win' : 'Loss', detail: `${res} ${line}: ended round ${f.round} at ${f.clock}` };
     }
 
-    return { ...f, notes, cards, decisionType, method, isDraw, decision, stoppage, elapsed, rows, spread, totalRounds };
+    return { ...f, notes, cards, decisionType, method, isDraw, decision, stoppage, noContest, elapsed, rows, spread, totalRounds };
   }
 
   const api = { fromEspn, compute };

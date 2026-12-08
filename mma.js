@@ -95,8 +95,100 @@ async function openFight(evId, fId, d, push = true) {
     renderFight(ev, c);
   } catch (e) { setStatus($('fight-status'), `Couldn't load this fight (${e.message}).`, true); }
 }
+// ---------- official stats pasted from ufcstats.com ----------
+const norm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, '').trim();
+const lastName = x => norm(x).split(' ').pop();
+const pasteKey = id => `ufcstats:${id}`;
+// ufcstats.com fighters in ESPN's order: [index of ESPN fighter 0 on the ufcstats page, index of ESPN fighter 1]
+function orderFor(espnNames, u) {
+  const idx = espnNames.map(n => u.fighters.findIndex(f => norm(f.name) === norm(n)));
+  for (let i = 0; i < 2; i++) if (idx[i] < 0) idx[i] = u.fighters.findIndex(f => lastName(f.name) === lastName(espnNames[i]));
+  return idx[0] >= 0 && idx[1] >= 0 && idx[0] !== idx[1] ? idx : null;
+}
+// Settlement input from the official page, in ESPN's fighter order.
+function officialInput(espn, u, ord) {
+  const draw = u.fighters.every(x => x.result === 'D');
+  const winner = u.winner == null ? null : ord.indexOf(u.winner);
+  // Judges' scores are listed in the page's fighter order; put them in ESPN's.
+  const judges = u.judges?.length ? [0, 1].map(p => u.judges.map(j => (ord[p] === 0 ? j.a : j.b))) : espn.judges;
+  return {
+    ...espn, official: true, winner, state: 'post', outcomeText: '',
+    method: draw ? 'Draw' : u.method, exact: draw ? '' : u.method === 'Decision' ? u.exact : `${u.exact}${u.details ? ` — ${u.details}` : ''}`,
+    round: u.round, clock: u.time, clockSec: u.timeSec, scheduled: u.scheduled || espn.scheduled, judges,
+  };
+}
+function officialHtml(f, espnRaw, u, ord) {
+  const P = i => esc(f.names[i]);
+  const S = (p, k) => u.totals?.[ord[p]]?.[k];
+  const G = (p, k) => u.sigTotals?.[ord[p]]?.[k];
+  const la = v => (v && typeof v === 'object' && 'landed' in v ? `<strong>${v.landed}</strong> <span class="dim">of ${v.attempted}</span>` : esc(v ?? '—'));
+  const L = v => (v && typeof v === 'object' && 'landed' in v ? v.landed : typeof v === 'number' ? v : null);
+  // Differences from ESPN worth knowing
+  const diffs = [];
+  const espnMethod = espnRaw.method === 'Decision' ? 'Decision' : espnRaw.method;
+  if (espnRaw.winner != null && f.winner != null && espnRaw.winner !== f.winner) diffs.push(`ESPN has ${espnRaw.names[espnRaw.winner]} as the winner.`);
+  if (espnMethod && f.method && espnMethod !== f.method && !(espnMethod === 'Stoppage')) diffs.push(`ESPN has the method as ${espnMethod}; official: ${f.method}.`);
+  if (espnRaw.round && f.round && (espnRaw.round !== f.round || espnRaw.clock !== f.clock)) diffs.push(`ESPN has round ${espnRaw.round} at ${espnRaw.clock}; official: round ${f.round} at ${f.clock}.`);
+  const most = (k, label) => {
+    const a = L(S(0, k)), b = L(S(1, k));
+    if (a == null || b == null) return null;
+    return [label, a === b ? 'Tie (both lose)' : P(a > b ? 0 : 1), `${f.names[0]} ${a}, ${f.names[1]} ${b}`];
+  };
+  const everyRound = (p, k, label) => {
+    if (!u.rounds?.length) return [label, 'Open "Per round" on ufcstats.com and paste again', ''];
+    const per = u.rounds.map(r => L(r[ord[p]][k]) || 0);
+    return [label, per.every(x => x > 0) ? 'Yes' : 'No', `By round: ${per.join(', ')}`];
+  };
+  const sigEvery = p => {
+    if (!u.sigByRound?.length) return null;
+    const per = u.sigByRound.map(r => r?.[ord[p]]?.landed ?? 0);
+    return [`${f.names[p]}: significant strike in every round`, per.every(x => x > 0) ? 'Yes' : 'No', `By round: ${per.join(', ')}`];
+  };
+  const statRows = [
+    most('sig', 'Most significant strikes landed'), most('td', 'Most takedowns landed'), most('total', 'Most total strikes landed'),
+    ['Combined significant strikes landed', String((L(S(0, 'sig')) || 0) + (L(S(1, 'sig')) || 0)), ''],
+    ['Combined takedowns landed', String((L(S(0, 'td')) || 0) + (L(S(1, 'td')) || 0)), ''],
+    ['Knockdown in the fight', (L(S(0, 'kd')) || 0) + (L(S(1, 'kd')) || 0) > 0 ? 'Yes' : 'No', `${f.names[0]} ${L(S(0, 'kd'))}, ${f.names[1]} ${L(S(1, 'kd'))}`],
+    sigEvery(0), sigEvery(1),
+    everyRound(0, 'td', `${f.names[0]}: takedown in every round`), everyRound(1, 'td', `${f.names[1]}: takedown in every round`),
+    everyRound(0, 'kd', `${f.names[0]}: knockdown in every round`), everyRound(1, 'kd', `${f.names[1]}: knockdown in every round`),
+  ].filter(Boolean);
+  const cols = [['KD', p => la(S(p, 'kd'))], ['Sig. str.', p => la(S(p, 'sig'))], ['Sig. %', p => esc(S(p, 'sigPct'))], ['Total str.', p => la(S(p, 'total'))],
+    ['Td', p => la(S(p, 'td'))], ['Sub. att', p => la(S(p, 'sub'))], ['Rev.', p => la(S(p, 'rev'))], ['Ctrl', p => esc(S(p, 'ctrl')?.text)],
+    ['Head', p => la(G(p, 'head'))], ['Body', p => la(G(p, 'body'))], ['Leg', p => la(G(p, 'leg'))], ['Distance', p => la(G(p, 'distance'))], ['Clinch', p => la(G(p, 'clinch'))], ['Ground', p => la(G(p, 'ground'))]];
+  const opt = (v, t) => `<option value="${v}">${esc(t)}</option>`;
+  return `
+    <p class="data-ok">✓ Official result and stats from ufcstats.com (pasted)${u.event ? `: ${esc(u.event)}` : ''}${u.referee ? ` · Referee ${esc(u.referee)}` : ''}.</p>
+    ${diffs.length ? `<div class="data-warn"><strong>ESPN differs from the official result</strong><ul>${diffs.map(d => `<li>${esc(d)}</li>`).join('')}</ul>
+      <span class="dim">Results below use the official result.</span></div>` : ''}
+    ${u.errors.map(e => `<p class="status error">${esc(e)}</p>`).join('')}
+    <h3>Official stats</h3>
+    <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr><th>Fighter</th>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>
+      ${[0, 1].map(p => `<tr><th>${P(p)}</th>${cols.map(c => `<td>${c[1](p)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    ${u.sigByRound?.length ? `<table class="mkt-table num props"><thead><tr><th>Significant strikes by round</th>${u.sigByRound.map((_, i) => `<th>R${i + 1}</th>`).join('')}</tr></thead><tbody>
+      ${[0, 1].map(p => `<tr><th>${P(p)}</th>${u.sigByRound.map(r => `<td>${la(r?.[ord[p]])}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
+    ${list('Stat markets', statRows, 'Ties on "most" markets lose for both fighters. "In every round" counts every round the fight lasted. Knockdown and takedown by round need the "Per round" section opened on ufcstats.com before copying.')}
+    <form id="stat-form" class="race-form">Over/Under: <select id="st-who">${opt(0, f.names[0])}${opt(1, f.names[1])}${opt('both', 'Both fighters combined')}</select>
+      <select id="st-stat">${opt('sig', 'Significant strikes landed')}${opt('total', 'Total strikes landed')}${opt('td', 'Takedowns landed')}${opt('kd', 'Knockdowns')}${opt('sub', 'Submission attempts')}
+        ${opt('head', 'Sig. head strikes landed')}${opt('body', 'Sig. body strikes landed')}${opt('leg', 'Sig. leg strikes landed')}</select>
+      <select id="st-ou">${opt('over', 'Over')}${opt('under', 'Under')}</select> <input id="st-value" type="number" step="0.5" value="49.5">
+      <button type="submit" class="secondary">Settle</button> <span id="st-result"></span></form>`;
+}
+function statValue(u, ord, who, stat) {
+  const one = p => {
+    const src = ['head', 'body', 'leg'].includes(stat) ? u.sigTotals?.[ord[p]] : u.totals?.[ord[p]];
+    const v = src?.[stat];
+    return v && typeof v === 'object' ? v.landed : typeof v === 'number' ? v : 0;
+  };
+  return who === 'both' ? one(0) + one(1) : one(Number(who));
+}
+
 function renderFight(ev, c) {
-  const f = window.MMAMarkets.compute(window.MMAMarkets.fromEspn(c));
+  const espnRaw = window.MMAMarkets.fromEspn(c);
+  const saved = localStorage.getItem(pasteKey(c.id));
+  const u = saved && window.UFCStatsParse ? window.UFCStatsParse.parse(saved) : null;
+  const ord = u?.ok ? orderFor(espnRaw.names, u) : null;
+  const f = window.MMAMarkets.compute(ord ? officialInput(espnRaw, u, ord) : espnRaw);
   const P = i => esc(f.names[i]);
   $('fight-header').innerHTML = `<div class="title">${P(0)} <span class="dim">v</span> ${P(1)}</div>
     <div class="meta">${esc(ev.name)} · ${esc(f.weightClass)} · ${f.scheduled} rounds · ${esc(prettyDate(c.date || ev.date))}</div>
@@ -106,8 +198,21 @@ function renderFight(ev, c) {
     ${[0, 1].map(p => `<tr><th>${P(p)}</th>${f.judges[p].map((v, i) => `<td>${f.cards[i] === p ? `<strong>${v}</strong>` : v}</td>`).join('')}<td><strong>${f.judges[p].reduce((a, b) => a + b, 0)}</strong></td></tr>`).join('')}
     </tbody></table><p class="dim small">${esc(f.decisionType)}. Bold = the fighter that judge scored ahead.</p>` : '';
   const opt = (v, t) => `<option value="${v}">${esc(t)}</option>`;
+  const pasteBox = `<h3>Official result and stats (ufcstats.com)</h3>
+    <details${ord ? '' : ' open'}><summary>${ord ? 'Paste a different copy of the page' : 'Paste the fight page from ufcstats.com'}</summary>
+      <p class="dim small">Open the fight on <a href="https://www.ufcstats.com/statistics/events/completed" target="_blank" rel="noopener">ufcstats.com</a>
+        (expand "Per round" for round-by-round takedowns and knockdowns), select the whole page (Ctrl+A / Cmd+A), copy, and paste here.
+        It's saved in this browser for this fight.</p>
+      <textarea id="ufcs-paste" rows="5" style="width:100%" placeholder="Paste the ufcstats.com fight page here"></textarea>
+      <div class="race-form"><button type="button" id="ufcs-read">Read official stats</button>
+        ${saved ? '<button type="button" id="ufcs-clear" class="secondary">Remove pasted page</button>' : ''} <span id="ufcs-status" class="dim"></span></div>
+    </details>
+    ${saved && !u?.ok ? `<p class="status error">The pasted page couldn't be read: ${esc((u?.errors || []).join(' '))}</p>` : ''}
+    ${saved && u?.ok && !ord ? `<p class="status error">The pasted page is for ${esc(u.fighters.map(x => x.name).join(' v '))}, not this fight.</p>` : ''}
+    ${ord ? officialHtml(f, espnRaw, u, ord) : ''}`;
   $('fight-body').innerHTML = `
-    ${f.notes.map(n => `<p class="status error">${esc(n)}</p>`).join('')}
+    ${ord ? '' : f.notes.map(n => `<p class="status error">${esc(n)}</p>`).join('')}
+    ${pasteBox}
     ${list('Result', f.rows.result, 'Draws: a declared draw wins where Draw is offered; round betting without a Draw option is void. A No Contest voids all bets (except markets already decided).')}
     ${list('Time of the finish', f.rows.time, 'Total rounds X.5: the halfway point (2:30) of the next round divides Over and Under, so Under 2.5 needs a finish by 2:29 of round 3. A decision goes Over every line.')}
     ${judges}
@@ -118,10 +223,23 @@ function renderFight(ev, c) {
       <input id="tr-value" type="number" step="0.5" value="1.5"> <button type="submit" class="secondary">Settle</button> <span id="tr-result"></span></form>
     <p class="dim small">Fight spread: a win by KO, TKO, submission or disqualification covers any spread; a decision applies the spread to the combined
       judges' points. Total rounds with a whole number pushes only if the fight ends exactly at that round's final bell.</p>` : ''}
-    <h3>Stats and exact method</h3>
-    <p class="dim">Significant strikes, takedowns, knockdowns, "in every round" markets and the exact method (punch, kick, armbar…) settle on
-      <a href="http://ufcstats.com/statistics/events/completed" target="_blank" rel="noopener">ufcstats.com</a> per the house rules. ESPN doesn't
-      publish those, so check the fight on ufcstats.com.</p>`;
+    ${ord ? '' : `<p class="dim small">Until the ufcstats.com page is pasted, results come from ESPN (unofficial), and stat props and the exact method can't be settled.</p>`}`;
+  $('ufcs-read')?.addEventListener('click', () => {
+    const text = $('ufcs-paste').value;
+    const r = window.UFCStatsParse.parse(text);
+    if (!r.ok) { $('ufcs-status').textContent = `Couldn't read that: ${r.errors.join(' ')}`; return; }
+    if (!orderFor(espnRaw.names, r)) { $('ufcs-status').textContent = `That page is for ${r.fighters.map(x => x.name).join(' v ')}, not this fight.`; return; }
+    localStorage.setItem(pasteKey(c.id), text);
+    renderFight(ev, c);
+  });
+  $('ufcs-clear')?.addEventListener('click', () => { localStorage.removeItem(pasteKey(c.id)); renderFight(ev, c); });
+  $('stat-form')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const who = $('st-who').value, stat = $('st-stat').value, line = Number($('st-value').value), ou = $('st-ou').value;
+    const v = statValue(u, ord, who, stat);
+    const res = v === line ? 'Push (void)' : (v > line) === (ou === 'over') ? 'Win' : 'Loss';
+    $('st-result').innerHTML = `<strong>${res}</strong> <span class="dim">${v} (${esc($('st-stat').selectedOptions[0].text.toLowerCase())}, ${esc($('st-who').selectedOptions[0].text)})</span>`;
+  });
   $('spread-form')?.addEventListener('submit', e => {
     e.preventDefault();
     const r = f.spread(Number($('sp-side').value), Number($('sp-value').value));

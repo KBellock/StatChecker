@@ -241,9 +241,15 @@ function renderProps(first) {
     <td>${!g.starter ? '<span class="dim">Void (didn\'t start)</span>' : !g.fullGame ? '<span class="dim">Void (didn\'t play the whole game)</span>' : g.ga === 0 ? '<strong>Yes</strong>' : 'No'}</td></tr>`).join('');
   $('props-body').innerHTML = `
     <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="dim small">PTS = goals + assists. <strong>Shots on goal</strong> are only shots that were saved or scored (this is what
-      "shots" and "shots on goal" props settle on); Missed and Blocked are attempts that missed the net or were blocked by an opponent, and
-      Shot attempts adds all three. Blocks made = opponents' shots this player blocked. PPG/PPP = power play goals/points. ${game ? 'Players with no ice time are left out (props void).' : 'Players who did nothing counted here in the period are left out.'}</p>
+    ${statKey([
+      ['G', 'goals'], ['A', 'assists'], ['PTS', 'points (goals + assists)'],
+      ['Shots on goal', 'only shots that were saved or scored (what "shots" and "shots on goal" props settle on)'],
+      ['Missed', 'shots that missed the net'], ['Blocked', 'shots blocked by an opponent'],
+      ['Shot attempts', 'shots on goal + missed + blocked'], ['PPG', 'power play goals'], ['PPP', 'power play points'],
+      ['Blocks made', "opponents' shots this player blocked"], ['Hits', 'hits'],
+      ...(game ? [['TOI', 'time on ice'], ['+/-', 'plus/minus'], ['PIM', 'penalty minutes']] : []),
+    ])}
+    <p class="dim small">${game ? 'Players with no ice time are left out (props void).' : 'Players who did nothing counted here in the period are left out.'}</p>
     <h3>Goalscorers ${game ? '' : `<span class="dim">(${esc(m.propPeriods.find(p => p.key === period).label)})</span>`}</h3>
     ${sc.length ? `<table class="mkt-table"><tbody>
       <tr><th>First goalscorer</th><td><strong>${esc(sc[0].name)}</strong> <span class="dim">${esc(sc[0].team)}, ${esc(sc[0].when)}</span></td></tr>
@@ -286,3 +292,8 @@ $('refresh-btn').addEventListener('click', () => state.game && loadGame(state.ga
 window.addEventListener('popstate', route);
 state.gamesLoaded = loadGames();
 route();
+
+// Abbreviation key under a props table: each abbreviation in bold, a dash, then what it means.
+function statKey(items) {
+  return `<ul class="stat-key">${items.map(([k, v]) => `<li><strong>${esc(k)}</strong> – ${esc(v)}</li>`).join('')}</ul>`;
+}

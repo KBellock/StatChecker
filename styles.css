@@ -256,3 +256,6 @@ html { scroll-padding-top: 80px; }
 .data-warn ul { margin: 6px 0; padding-left: 20px; }
 .data-warn a { color: var(--accent); }
 .peak-unsure { color: var(--accent); font-weight: 600; cursor: help; }
+/* Abbreviation key under props tables */
+.stat-key { list-style: none; margin: 8px 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 28px; font-size: .85rem; color: var(--muted); }
+.stat-key strong { color: var(--text); }

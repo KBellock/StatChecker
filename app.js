@@ -473,9 +473,16 @@ function renderProps() {
   $('props-body').innerHTML = `
     <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>
       <tbody>${rows}</tbody></table></div>
-    <p class="dim small">${game ? 'S = starter. ' : `${esc(per.label)} numbers are from the play-by-play; players who didn't record anything in the period aren't listed. `}
-      DD / TD = double-double / triple-double (points, rebounds, assists, steals, blocks). "1+ all six": points, rebounds, assists, blocks,
-      steals and turnovers. Shooting percentages to two decimals. Fouls exclude technicals.</p>
+    ${statKey([
+      ...(game ? [['S', 'starter (next to the team)'], ['MIN', 'minutes played']] : []),
+      ['PTS', 'points'], ['REB', 'rebounds'], ['AST', 'assists'], ['3PM', 'three-pointers made'], ['STL', 'steals'], ['BLK', 'blocks'],
+      ['TO', 'turnovers'], ...(game ? [['PF', 'personal fouls (technicals excluded)']] : []),
+      ['P+R', 'points + rebounds'], ['P+A', 'points + assists'], ['R+A', 'rebounds + assists'], ['P+R+A', 'points + rebounds + assists'],
+      ['S+B', 'steals + blocks'], ['DD / TD', 'double-double / triple-double (points, rebounds, assists, steals, blocks)'],
+      ['1+ all six', 'at least 1 point, rebound, assist, block, steal and turnover'],
+      ['FG', 'field goals made/attempted'], ['3PT', 'three-pointers made/attempted'], ['FT', 'free throws made/attempted (percentages to two decimals)'],
+    ])}
+    ${game ? '' : `<p class="dim small">${esc(per.label)} numbers are from the play-by-play; players who didn't record anything in the period aren't listed.</p>`}
     ${dnp.length && game ? `<p class="dim small"><strong>Did not play (props void):</strong> ${dnp.map(p => `${esc(p.name)} (${esc(p.team)}${p.reason ? `, ${esc(p.reason.toLowerCase())}` : ''})`).join(', ')}</p>` : ''}
     <h3>Most … ${game ? '' : `<span class="dim">(${esc(per.label)})</span>`}</h3>
     <table class="mkt-table"><tbody>${m.leaders(period, team).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
@@ -528,3 +535,8 @@ window.addEventListener('popstate', route);
 
 state.gamesLoaded = loadGames();
 route();
+
+// Abbreviation key under a props table: each abbreviation in bold, a dash, then what it means.
+function statKey(items) {
+  return `<ul class="stat-key">${items.map(([k, v]) => `<li><strong>${esc(k)}</strong> – ${esc(v)}</li>`).join('')}</ul>`;
+}

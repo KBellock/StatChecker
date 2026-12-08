@@ -32,6 +32,17 @@ function gameBookUrl(g) {
 
 const $ = id => document.getElementById(id);
 
+// If the dark-mode logo doesn't exist, retry with the regular one; if that fails too, hide the logo.
+const LOGO_FALLBACK = "if(this.previousElementSibling){this.previousElementSibling.remove();this.src=this.src}else{this.parentNode.remove()}";
+// Team logo from ESPN, with ESPN's dark-mode version when the computer is in dark mode. Hidden if it fails to load.
+function logoImg(url, cls = 'logo') {
+  if (!url) return '';
+  const dark = url.replace('/500/', '/500-dark/').replace('/scoreboard/', '/');
+  return `<picture class="${cls}-pic"><source media="(prefers-color-scheme: dark)" srcset="${esc(dark)}">` +
+    `<img class="${cls}" src="${esc(url)}" alt="" loading="lazy" onerror="${LOGO_FALLBACK}"></picture>`;
+}
+const teamLogo = tricode => logoImg([state.game?.away, state.game?.home].find(t => t?.tricode === tricode)?.logo);
+
 const state = {
   games: [],          // recent games {id, date, state, statusText, away, home}
   gamesLoaded: null,  // promise for the game list
@@ -92,7 +103,7 @@ function gameFromEvent(ev) {
   const comp = ev.competitions[0];
   const team = ha => {
     const c = comp.competitors.find(x => x.homeAway === ha);
-    return { id: c.team.id, tricode: c.team.abbreviation, name: c.team.displayName, score: c.score };
+    return { id: c.team.id, tricode: c.team.abbreviation, name: c.team.displayName, score: c.score, logo: c.team.logo };
   };
   return {
     id: ev.id,
@@ -147,8 +158,8 @@ function renderGames() {
       const showScore = g.state !== 'pre';
       html.push(`
         <button class="game-card" data-id="${esc(g.id)}">
-          <div class="row"><span class="team">${esc(g.away.tricode)}</span><span>${showScore ? esc(g.away.score) : ''}</span></div>
-          <div class="row"><span class="team">@ ${esc(g.home.tricode)}</span><span>${showScore ? esc(g.home.score) : ''}</span></div>
+          <div class="row"><span class="team">${logoImg(g.away.logo)}${esc(g.away.tricode)}</span><span>${showScore ? esc(g.away.score) : ''}</span></div>
+          <div class="row"><span class="team">${logoImg(g.home.logo)}@ ${esc(g.home.tricode)}</span><span>${showScore ? esc(g.home.score) : ''}</span></div>
           <div class="meta">${esc(g.statusText)}</div>
         </button>`);
     }
@@ -206,7 +217,7 @@ function renderGameHeader() {
   const g = state.game;
   const score = g.state !== 'pre' ? `${g.away.score} – ${g.home.score}` : '';
   $('game-header').innerHTML = `
-    <div class="title">${esc(g.away.name)} @ ${esc(g.home.name)} ${score ? '&nbsp; ' + esc(score) : ''}</div>
+    <div class="title">${logoImg(g.away.logo, 'logo-lg')}${esc(g.away.name)} @ ${logoImg(g.home.logo, 'logo-lg')}${esc(g.home.name)} ${score ? '&nbsp; ' + esc(score) : ''}</div>
     <div class="meta">${g.date ? esc(prettyDate(g.date)) + ' · ' : ''}${esc(g.statusText || '')}
       · <a href="https://www.espn.com/${HOOPS.espnPath}/playbyplay/_/gameId/${esc(g.id)}" target="_blank" rel="noopener">ESPN play-by-play</a>
       ${!HOOPS.nbaLinks ? '' : `· ${g.state === 'post'
@@ -232,7 +243,8 @@ async function loadPlayByPlay(gameId, firstLoad = false) {
     const comp = data.header.competitions[0];
     const team = ha => {
       const c = comp.competitors.find(x => x.homeAway === ha);
-      return { id: c.team.id, tricode: c.team.abbreviation, name: c.team.displayName, score: c.score };
+      return { id: c.team.id, tricode: c.team.abbreviation, name: c.team.displayName, score: c.score,
+        logo: (c.team.logos || []).find(l => (l.rel || []).includes('default'))?.href || c.team.logos?.[0]?.href };
     };
     state.game = {
       id: gameId,
@@ -306,7 +318,7 @@ function renderTable(highlight) {
       <td><strong>${num}</strong></td>
       <td>${periodText(fg.period)}</td>
       <td>${esc(fg.clock)}</td>
-      <td>${esc(fg.team)}</td>
+      <td class="team-cell">${teamLogo(fg.team)}${esc(fg.team)}</td>
       <td><span class="pill ${cls}">${fg.points}PT</span></td>
       <td>${esc(fg.player)}</td>
       <td class="play">${esc(fg.desc)}</td>
@@ -344,7 +356,7 @@ function showResult() {
       <div class="label">${ordinal(n)} made field goal${scope ? ' by ' + esc(scope) : ' of the game'}</div>
       <div class="big">${fg.points === 3 ? '3-POINTER' : '2-POINTER'}</div>
       <dl>
-        <dt>Player</dt><dd>${esc(fg.player)} (${esc(fg.team)})</dd>
+        <dt>Player</dt><dd>${teamLogo(fg.team)}${esc(fg.player)} (${esc(fg.team)})</dd>
         <dt>Time</dt><dd>${periodText(fg.period)} ${esc(fg.clock)}</dd>
         <dt>Play</dt><dd>${esc(fg.desc)}</dd>
         <dt>Score after</dt><dd>${scoreLine}</dd>

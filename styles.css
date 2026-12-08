@@ -241,3 +241,10 @@ details.section:not([open]) > summary::after, #all-fg:not([open]) > summary::aft
 .mkt-table.num:not(.props):not(.linescore) { max-width: 1100px; }
 /* keep things scrolled into view clear of the sticky header */
 html { scroll-padding-top: 80px; }
+
+/* team logos (NBA / NCAA basketball) */
+.logo-pic, .logo-lg-pic { display: inline-flex; vertical-align: middle; }
+.logo { width: 20px; height: 20px; object-fit: contain; margin-right: 6px; vertical-align: -4px; }
+.logo-lg { width: 30px; height: 30px; object-fit: contain; margin: 0 8px 0 0; vertical-align: -7px; }
+.game-card .team { display: inline-flex; align-items: center; }
+.team-cell { white-space: nowrap; }

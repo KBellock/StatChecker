@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tennis – StatChecker</title>
+  <link rel="stylesheet" href="styles.css?v=20261208k">
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="index.html">StatChecker</a>
+      <nav class="sitenav" aria-label="Sports">
+        <a href="index.html">NBA</a>
+        <a href="nfl.html">NFL</a>
+        <a href="mlb.html">MLB</a>
+        <a href="nhl.html">NHL</a>
+        <a href="soccer.html">Soccer</a>
+        <a href="tennis.html" class="active" aria-current="page">Tennis</a>
+        <a href="ncaaf.html">NCAA Football</a>
+        <a href="ncaab.html">NCAA Basketball</a>
+      </nav>
+    </div>
+  </header>
+  <header class="topbar">
+    <h1>Tennis</h1>
+    <p class="sub">ATP and WTA tournaments: pick a match to see set betting, handicaps, totals and other market results.</p>
+  </header>
+
+  <main>
+    <section id="list-view">
+      <div class="toolbar">
+        <div class="tour-switch"><button type="button" class="tour-btn active" data-tour="atp">ATP</button><button type="button" class="tour-btn" data-tour="wta">WTA</button></div>
+        <input id="search" type="search" placeholder="Search a player or tournament (e.g. Sinner, Paris)" autocomplete="off">
+      </div>
+      <p class="dim small"><span id="window-note"></span> <button type="button" id="more-btn" class="link-btn">Show earlier</button></p>
+      <div id="list-status" class="status">Loading tournaments…</div>
+      <div id="list"></div>
+    </section>
+
+    <section id="event-view" hidden>
+      <button id="back-list" class="link-btn">&larr; All tournaments</button>
+      <div id="event-header" class="game-header"></div>
+      <div class="toolbar">
+        <label class="inline">Draw <select id="draw"></select></label>
+        <input id="event-search" type="search" placeholder="Filter by player" autocomplete="off">
+      </div>
+      <div id="event-status" class="status"></div>
+      <div id="event-matches"></div>
+    </section>
+
+    <section id="match-view" hidden>
+      <button id="back-event" class="link-btn">&larr; Tournament</button>
+      <div id="match-header" class="game-header"></div>
+      <div id="match-status" class="status"></div>
+      <section id="match-body" class="markets"></section>
+    </section>
+  </main>
+
+  <footer>Data: ESPN's public tennis feed (set and game scores; no point-by-point data). Unofficial tool. Tennis bets settle on the
+    official result from the organizing body; always confirm for anything critical.</footer>
+
+  <script src="tennis-markets.js?v=20261208k"></script>
+  <script src="tennis.js?v=20261208k"></script>
+</body>
+</html>

@@ -1,12 +1,13 @@
-# StatChecker (NBA · NFL · MLB · NHL · Soccer · NCAA Football · NCAA Basketball)
+# StatChecker (NBA · NFL · MLB · NHL · Soccer · Tennis · NCAA Football · NCAA Basketball)
 
-Seven pages, linked from the nav bar at the top:
+Eight pages, linked from the nav bar at the top:
 
 - `index.html`: **NBA Field Goal Checker**
 - `nfl.html`: **NFL Drive Results**
 - `mlb.html`: **MLB** line score, market results and player props
 - `nhl.html`: **NHL** market results and player props
 - `soccer.html`: **Soccer** market results and player props (every league ESPN covers)
+- `tennis.html`: **Tennis** (ATP and WTA) set, game, handicap and total market results
 - `ncaaf.html`: **NCAA Football Drive Results**
 - `ncaab.html`: **NCAA Basketball** (men's Division I)
 
@@ -227,6 +228,23 @@ stoppage) per the soccer house rules; extra time and shootouts are shown separat
   match events, or when a match went to extra time (ESPN's player stats then include extra time).
 
 Stat props settle on the sportsbook's official data provider, so ESPN's shots/fouls/tackles are a guide for close lines.
+
+## Tennis
+
+`tennis.html` lists ATP and WTA tournaments from ESPN's tennis scoreboard (`tennis.js`, `tennis-markets.js`) for the last
+14 days ("Show earlier" goes back further, and empty off-season weeks reach back automatically). Search by player or
+tournament, or open a tournament and pick a draw (singles, doubles, mixed, qualifying) to see its matches by round.
+
+Each match shows match winner, set betting, exact sets, set winners and set correct scores, tiebreak in match/set, any set
+to nil, player to win a set / exactly 1 or 2 sets, 1st set winner/match winner, total games (odd/even), player games and the
+games/sets margins, plus a tool for games and set handicaps, total games/sets, player games and set-specific lines. A match
+tiebreak (super tiebreak) counts as one game and one set and isn't a "tiebreak". Retirements: set betting is void and every
+other market stands only if it was already decided, worked out from every way the match could have finished.
+
+ESPN has no point-by-point data or match stats, so aces, breaks of serve, game-level and point markets aren't covered.
+Other sources were checked: ESPN's core API has no tennis plays or stats either; Sofascore and atptour.com refuse automated
+requests and the WTA's API only answers its own site, so none of them can be read from this page. Point-level data would
+need a licensed feed (e.g. a paid tennis data API) fetched by a scheduled job with an API key kept as a secret.
 
 ## Hosting on GitHub Pages
 

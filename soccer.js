@@ -182,8 +182,10 @@ function renderMarkets() {
       <select id="line-period">${opt('REG', 'Match')}${opt('H1', '1st half')}${opt('H2', '2nd half')}</select>
       <button type="submit" class="secondary">Settle</button> <span id="line-result"></span>
     </form>
-    <p class="dim small">Quarter lines (.25/.75) split the stake across the two lines either side, so they can be a half win or half loss.
-      Whole lines push when the result lands exactly on the line.</p>
+    <p class="hint"><strong>How to settle a line:</strong> 1) pick the market; 2) for a handicap or team total pick the team, for a total pick Over or
+      Under (the boxes that don't apply hide themselves); 3) type the line exactly as offered, with its sign for handicaps (e.g. <strong>-0.75</strong>,
+      <strong>+1.5</strong>, <strong>2.5</strong>); 4) pick match, 1st half or 2nd half; 5) press Settle. Quarter lines (.25/.75) split the stake across the
+      two lines either side, so they can be a half win or half loss. Whole lines push when the result lands exactly on the line.</p>
 
     <h3>Goal by goal <span class="dim">(team to score goal number X)</span></h3>
     ${goalRows ? `<table class="mkt-table num props"><thead><tr><th>Goal</th><th>Minute</th><th>Team</th><th>Scorer</th><th>Type</th><th>Assist</th><th>Score after</th></tr></thead>
@@ -211,7 +213,9 @@ function renderMarkets() {
     ${m.rows.corners.length ? list('', m.rows.corners).replace('<h3></h3>', '') : '<p class="dim">ESPN has no corner data for this match.</p>'}
     ${m.corners.length ? `<form id="crace-form" class="race-form">Race to <input id="crace-x" type="number" min="1" value="5"> corners in
       <select id="crace-period">${opt('REG', 'Match')}${opt('H1', '1st half')}${opt('H2', '2nd half')}</select>
-      <button type="submit" class="secondary">Check</button> <span id="crace-result"></span></form>` : ''}
+      <button type="submit" class="secondary">Check</button> <span id="crace-result"></span></form>
+      <p class="hint"><strong>Race to X corners:</strong> type the number of corners, pick the period and press Check to see which team got there
+        first and at what minute.</p>` : ''}
     <p class="dim small">Match, team and half corner markets count corners taken; first/next/last corner and lightning bets use the time the
       corner was awarded. ESPN's corner list comes from its commentary.</p>
 
@@ -268,6 +272,8 @@ function renderProps(first) {
         treat close lines with care.</p>
       <div class="toolbar"><label class="inline">Team <select id="props-team"><option value="">Both teams</option>
         <option value="home">${esc(m.home.name)}</option><option value="away">${esc(m.away.name)}</option></select></label></div>
+      <p class="hint"><strong>Team</strong> shows one team's players. The table is sorted by goals, then shots on target. Below it: in-game injuries,
+        goalscorers in order (for first/last/anytime and Xth goalscorer) and cards in order (for first/next player carded).</p>
       <div id="props-body"></div>`;
     $('props-team').addEventListener('change', () => renderProps(false));
   }

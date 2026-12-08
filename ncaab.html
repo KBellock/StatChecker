@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NCAA Basketball – StatChecker</title>
-  <link rel="stylesheet" href="styles.css?v=20261208p">
+  <link rel="stylesheet" href="styles.css?v=20261208x">
 </head>
 <body>
   <header class="site-header">
@@ -27,8 +27,24 @@
     <h1>NCAA Basketball</h1>
     <p class="sub">Men's Division I games from the last 7 days: check which made field goal was a 2 or a 3 (e.g. 12 for the 12th basket), then see market results and player props.</p>
   </header>
-
   <main>
+  <details class="howto"><summary>How to use this page</summary>
+    <ol>
+      <li><strong>Find the game.</strong> Pick it from the list of games from the last 14 days (newest first), type a team in the filter box to narrow
+        the list, or paste a game link (ESPN) into the box on the right and press <em>Open</em>.</li>
+      <li><strong>Made field goal #.</strong> Type a number (e.g. <em>12</em>) and press <em>Check</em> to see who made that field goal and whether it was a
+        2 or a 3. <em>Count for</em> chooses what's counted: the whole game, or one team's field goals only. Free throws never count as field goals.
+        The full list of made field goals is further down the page.</li>
+      <li><strong>Lightning markets.</strong> Type the market as it's listed on the sportsbook (e.g. <em>Q3 02:00-01:01 3 Point Fg Scored</em>) and press
+        <em>Check</em>, or pick a period for a minute-by-minute (or 4-minute) table.</li>
+      <li><strong>Market results.</strong> Team markets for every half and the full game: winner, margin, totals, race to X points, team to score the Xth point.</li>
+      <li><strong>Player props.</strong> Choose a team and a period to filter the table. The key under the table explains every column.</li>
+      <li>For a game still in progress, press <em>Refresh</em> to load the latest plays.</li>
+    </ol>
+    <p class="dim">Data comes from ESPN's play-by-play and box score. Always confirm close or unusual results with the official source before
+      grading.</p>
+  </details>
+
     <!-- Step 1: game list -->
     <section id="games-view">
       <div class="toolbar">
@@ -59,6 +75,10 @@
         <button type="submit">Check</button>
         <button type="button" id="refresh-btn" class="secondary" title="Reload play-by-play (for live games)">Refresh</button>
       </form>
+      <p class="hint">Type which made field goal you need (<strong>1</strong> = the first basket of the game) and press <strong>Check</strong>.
+        <strong>Count for</strong>: "Both teams" counts every made field goal in the game; a team counts only that team's (e.g. their 5th basket).
+        The answer shows the player, the time and whether it was a 2 or a 3. Free throws are never field goals.</p>
+
 
       <div id="game-status" class="status"></div>
       <div id="result"></div>
@@ -97,6 +117,7 @@
   </script>
   <script src="nba-markets.js?v=20261208w"></script>
   <script src="recap-injuries.js?v=20261208n"></script>
-  <script src="app.js?v=20261208s"></script>
+  <script src="app.js?v=20261208y"></script>
+  <script src="help.js?v=20261208y"></script>
 </body>
 </html>

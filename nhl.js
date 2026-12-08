@@ -191,9 +191,13 @@ function renderMarkets() {
     <p class="dim small">Race to ${raceX.length + 1} or more: Neither team (no team reached it in regulation). Use the box below for other periods or to include OT.</p>
     <form id="race-form" class="race-form">Race to <input id="race-x" type="number" min="1" value="3"> goals in <select id="race-period">${raceOpts}</select>
       <button type="submit" class="secondary">Check</button> <span id="race-result"></span></form>
+    <p class="hint"><strong>Race to X goals:</strong> type the goals (e.g. 3), pick the period and press Check: it shows which team scored that many first
+      and when. "Neither team" means no team got there.</p>
     <form id="xth-form" class="race-form">Team to score goal number <input id="xth-x" type="number" min="1" value="1">
       <label class="inline"><input type="checkbox" id="xth-ot"> include OT</label>
       <button type="submit" class="secondary">Check</button> <span id="xth-result"></span></form>
+    <p class="hint"><strong>Team to score goal number X:</strong> type which goal of the game (1 = first goal) and press Check. Regulation only unless you
+      tick "include OT"; shootout goals never count.</p>
     <h3>Goal by goal <span class="dim">(team to score goal number X)</span></h3>
     ${goalRows ? `<table class="mkt-table num props"><thead><tr><th>Goal</th><th>Team</th><th>When</th><th>Scorer</th><th>Strength</th><th>Score after</th></tr></thead>
       <tbody>${goalRows}</tbody></table>
@@ -222,6 +226,8 @@ function renderProps(first) {
         <label class="inline">Team <select id="props-team"><option value="">Both teams</option><option>${esc(m.away.abbr)}</option><option>${esc(m.home.abbr)}</option></select></label>
         <label class="inline">Period <select id="props-period">${m.propPeriods.map(p => `<option value="${p.key}">${esc(p.label)}</option>`).join('')}</select></label>
       </div>
+      <p class="hint"><strong>Team</strong> shows one team's players. <strong>Period</strong> picks the stretch the prop is for (full game, a period or OT).
+        The key under the table explains each column, including the difference between shots on goal and shot attempts.</p>
       <div id="props-body"></div>`;
     $('props-team').addEventListener('change', () => renderProps(false));
     $('props-period').addEventListener('change', () => renderProps(false));

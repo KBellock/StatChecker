@@ -194,6 +194,9 @@ function renderMatch() {
       <select id="line-set">${r.sets.map((_, i) => opt(i + 1, `Set ${i + 1}`)).join('')}</select>
       <button type="submit" class="secondary">Settle</button> <span id="line-result"></span>
     </form>
+    <p class="hint"><strong>How to settle a line:</strong> pick the market; pick the player for handicaps and player games, or Over/Under for totals;
+      for "Set X" markets pick the set; type the line as offered (e.g. <strong>-3.5</strong> games, <strong>-1.5</strong> sets, <strong>22.5</strong> total games)
+      and press Settle. The boxes that don't apply to a market hide themselves.</p>
     <p class="dim small">Whole-number lines push when the result lands exactly on the line. Set markets use only that set's games.
       ${r.retired ? 'After a retirement a bet stands only if every way the match could have finished gives the same result; otherwise it\'s void.' : ''}</p>`}
     <h3>Not covered</h3>

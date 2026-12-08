@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NFL – StatChecker</title>
-  <link rel="stylesheet" href="styles.css?v=20261208p">
+  <link rel="stylesheet" href="styles.css?v=20261208x">
 </head>
 <body>
   <header class="site-header">
@@ -27,8 +27,23 @@
     <h1>NFL</h1>
     <p class="sub">Every drive of a game with its result and each player's passing, rushing and receiving totals, plus market results and player props.</p>
   </header>
-
   <main>
+  <details class="howto"><summary>How to use this page</summary>
+    <ol>
+      <li><strong>Find the game.</strong> The current week is shown first; use the arrows or the week list to change week, type a team in the filter box,
+        or paste a game link (nfl.com or ESPN) and press <em>Open</em>.</li>
+      <li><strong>Drive results.</strong> Every drive with its result and each player's passing, rushing and receiving on that drive. Filter by team or
+        result, and tick <em>Show plays</em> to see the plays. Click the heading to fold the section away.</li>
+      <li><strong>Checks above the drives.</strong> A green ✓ means the play-by-play adds up to the official box score; a red box lists any player whose
+        numbers differ and why. <em>In-game injuries</em> lists players hurt during the game, when, and whether they were ruled out (for Fair Play). The <em>Check against the official game book</em> button compares every player with the NFL's official game book and finds plays ESPN is missing.</li>
+      <li><strong>Market results.</strong> Team markets by quarter and half, race to X points, first/last scoring, team rushing and passing yards.</li>
+      <li><strong>Player props.</strong> Choose a team and a period. Full-game numbers are the official box score; quarter and half numbers come from the
+        play-by-play. <em>Peak yds</em> shows the highest running total when it was higher than the final number (NFL Overs).</li>
+      <li>For a game still in progress, press <em>Refresh</em> to load the latest plays.</li>
+    </ol>
+    <p class="dim">Data comes from ESPN and the official NFL game book (linked at the top of each game). Always confirm close or unusual results with the official source before grading.</p>
+  </details>
+
     <!-- Step 1: games of a week -->
     <section id="games-view">
       <div class="toolbar">
@@ -63,6 +78,9 @@
           <label>Result <select id="result-filter"></select></label>
           <label class="check"><input type="checkbox" id="show-plays"> Show plays</label>
         </div>
+        <p class="hint"><strong>Team</strong> shows one team's drives; <strong>Result</strong> shows only drives that ended a certain way (e.g. touchdowns or
+          punts). <strong>Show plays</strong> lists every play inside each drive. Each drive card shows the result, start, plays, yards and time, then each
+          player's passing, rushing and receiving on that drive. Click "Drive results" to fold this section away.</p>
         <div id="data-check"></div>
         <div id="summary"></div>
         <div id="drives"></div>
@@ -81,6 +99,7 @@
   <script src="gamebook-check.js?v=20261208h"></script>
   <script src="injuries.js?v=20261208l"></script>
   <script src="recap-injuries.js?v=20261208n"></script>
-  <script src="football.js?v=20261208n"></script>
+  <script src="football.js?v=20261208x"></script>
+  <script src="help.js?v=20261208y"></script>
 </body>
 </html>

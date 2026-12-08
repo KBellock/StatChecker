@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>UFC – StatChecker</title>
-  <link rel="stylesheet" href="styles.css?v=20261208p">
+  <link rel="stylesheet" href="styles.css?v=20261208x">
 </head>
 <body>
   <header class="site-header">
@@ -27,8 +27,21 @@
     <h1>UFC</h1>
     <p class="sub">Pick an event and a fight to see the result, method, round and time, and settle fight markets per the MMA house rules.</p>
   </header>
-
   <main>
+  <details class="howto"><summary>How to use this page</summary>
+    <ol>
+      <li><strong>Find the fight.</strong> Pick an event (search by fighter or event name; <em>Show earlier</em> goes further back), then click the fight on
+        the card. The main event is listed first.</li>
+      <li><strong>Paste the official page.</strong> Stats and exact method settle on ufcstats.com, which this page can't read by itself. Open the fight on
+        ufcstats.com in your browser, click <em>Per round</em> under the Totals table to expand it, select the whole page (Ctrl+A / Cmd+A), copy, paste it
+        into the box and press <em>Read official stats</em>. It's saved in your browser for that fight.</li>
+      <li><strong>Results.</strong> Winner, method, go the distance, round betting, winning minute, total rounds and judges' scorecards. With the official
+        page pasted these use the official result, and any difference from ESPN is listed.</li>
+      <li><strong>Settle a line.</strong> Fight spread, total rounds, and (with the official page) Over/Under on strikes, takedowns, knockdowns and more.</li>
+    </ol>
+    <p class="dim">Without the pasted page, results come from ESPN, which calls them unofficial and sometimes gets the method wrong.</p>
+  </details>
+
     <section id="list-view">
       <div class="toolbar"><input id="search" type="search" placeholder="Search a fighter or event (e.g. Adesanya, UFC 334)" autocomplete="off"></div>
       <p class="dim small"><span id="window-note"></span> <button type="button" id="more-btn" class="link-btn">Show earlier</button></p>
@@ -56,6 +69,7 @@
 
   <script src="mma-markets.js?v=20261208u"></script>
   <script src="ufcstats-parse.js?v=20261208v"></script>
-  <script src="mma.js?v=20261208v"></script>
+  <script src="mma.js?v=20261208x"></script>
+  <script src="help.js?v=20261208y"></script>
 </body>
 </html>

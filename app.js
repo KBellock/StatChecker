@@ -421,10 +421,14 @@ function renderMarkets(firstLoad) {
       Race to <input id="race-x" type="number" min="1" value="20"> points in <select id="race-period">${raceOpts}</select>
       <button type="submit" class="secondary">Check</button> <span id="race-result"></span>
     </form>
+    <p class="hint"><strong>Race to X points:</strong> type the points (e.g. 20), pick the period the market is for and press Check: it shows which team
+      got there first and when. "Neither team" means no team reached it in that period.</p>
     <form id="xth-form" class="race-form">
       Team to score point number <input id="xth-x" type="number" min="1" value="100">
       <button type="submit" class="secondary">Check</button> <span id="xth-result"></span>
     </form>
+    <p class="hint"><strong>Team to score point X:</strong> which team scored the game's Xth point (both teams' points added together). Free throws count
+      one point at a time, so a 3-pointer from 98 to 101 scores the 100th point.</p>
     ${list('Firsts', m.firstRows)}`;
 
   $('race-form').addEventListener('submit', e => {
@@ -453,6 +457,8 @@ function renderMarkets(firstLoad) {
           <option>${esc(m.away.abbr)}</option><option>${esc(m.home.abbr)}</option></select></label>
         <label class="inline">Period <select id="props-period">${m.propPeriods.map(p => `<option value="${p.key}">${esc(p.label)}</option>`).join('')}</select></label>
       </div>
+      <p class="hint"><strong>Team</strong> shows one team's players. <strong>Period</strong> picks the stretch the prop is for (full game, a half or a
+        quarter). Players are sorted by points; the key under the table explains each column.</p>
       <div id="props-body"></div>`;
     $('props-team').addEventListener('change', renderProps);
     $('props-period').addEventListener('change', renderProps);
@@ -651,15 +657,17 @@ function renderLightning(first) {
         <input id="lt-input" type="text" placeholder="e.g. Q3 02:00-01:01 3 Point Fg Scored" autocomplete="off" style="min-width:380px">
         <button type="submit">Check</button>
       </form>
+      <p class="hint">Type the market the way the sportsbook lists it: the period, the time window and the market, then press <strong>Check</strong>.
+        Examples: <strong>Q3 02:00-01:01 3 Point Fg Scored</strong> · <strong>Q3 02:00-01:01 both teams to score</strong> · <strong>Q3 08:00-04:01 result</strong> ·
+        <strong>Q3 08:00-04:01 total points o 20.5</strong> · <strong>team to score 50th point</strong> · <strong>Q3 5:00 type of next field goal</strong>.
+        Or use the table below: pick the period and 1- or 4-minute windows to see every window at once.</p>
       <div id="lt-result"></div>
       <div class="toolbar"><label class="inline">Period <select id="lt-period"></select></label>
         <label class="inline">Windows <select id="lt-len"><option value="1">1 minute</option><option value="4">4 minutes</option></select></label></div>
       <div id="lt-table"></div>
       <p class="dim small">Each window runs from its first time down to the last second before the next window (02:00-01:01 includes 1:01, a play at
-        1:00 is in the next minute). Both teams to score, result and total points count all points, free throws included. Type the market
-        as listed, e.g. <em>Q3 02:00-01:01 3 Point Fg Scored</em>, <em>Q3 02:00-01:01 both teams to score</em>, <em>Q3 08:00-04:01 result</em>,
-        <em>Q3 08:00-04:01 total points o 9.5</em>, <em>team to score 50th point</em> or <em>Q3 5:00 type of next field goal</em> (4-way: home/away,
-        2 or 3 pointer, free throws skipped). Times are ESPN's play-by-play clock.</p>`;
+        1:00 is in the next minute). Both teams to score, result and total points count all points, free throws included. Type of next field
+        goal is 4-way (home/away, 2 or 3 pointer) and skips free throws. Times are ESPN's play-by-play clock.</p>`;
     $('lt-form').addEventListener('submit', e => { e.preventDefault(); showLightning(); });
     $('lt-period').addEventListener('change', renderLightningTable);
     $('lt-len').addEventListener('change', renderLightningTable);

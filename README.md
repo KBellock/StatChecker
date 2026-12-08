@@ -12,6 +12,12 @@ Nine pages, linked from the nav bar at the top:
 - `ncaaf.html`: **NCAA Football Drive Results**
 - `ncaab.html`: **NCAA Basketball** (men's Division I)
 
+## Help for colleagues
+
+Every page starts with a **How to use this page** guide (`help.js`): numbered steps for that page, what each section is for and
+where its data comes from. It's open on someone's first visit and then remembers whether they closed it. Every input on the
+game pages has a short hint underneath saying what to type (with an example) and what the answer means.
+
 ## NBA Field Goal Checker
 
 Answers "what was the Nth made field goal of this game, and was it a 2 or a 3?"

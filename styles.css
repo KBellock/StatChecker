@@ -283,3 +283,14 @@ html { scroll-padding-top: 80px; }
 .mkt-table td.wrap { white-space: normal; min-width: 320px; }
 .yes { color: #1a7f37; } @media (prefers-color-scheme: dark) { .yes { color: #4ac26b; } }
 .result-line { margin: 8px 0; }
+/* "How to use this page" guide and input hints */
+details.howto { border: 1px solid var(--border); border-left: 4px solid var(--brand-navy); background: var(--card); border-radius: 8px;
+  padding: 10px 16px; margin: 0 0 18px; font-size: .92rem; }
+@media (prefers-color-scheme: dark) { details.howto { border-left-color: var(--accent); } }
+details.howto > summary { cursor: pointer; font-weight: 700; }
+details.howto ol, details.howto ul { margin: 8px 0; padding-left: 22px; }
+details.howto li { margin: 4px 0; }
+details.howto h4 { margin: 12px 0 4px; font-size: .95rem; }
+details.howto p { margin: 6px 0; }
+.hint { font-size: .82rem; color: var(--muted); margin: 2px 0 12px; max-width: 980px; }
+.hint strong { color: var(--text); }

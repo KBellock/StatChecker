@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Soccer – StatChecker</title>
-  <link rel="stylesheet" href="styles.css?v=20261208p">
+  <link rel="stylesheet" href="styles.css?v=20261208x">
 </head>
 <body>
   <header class="site-header">
@@ -27,8 +27,23 @@
     <h1>Soccer</h1>
     <p class="sub">Pick a match from the last 14 days to see market results, goalscorers and player props. All leagues ESPN covers.</p>
   </header>
-
   <main>
+  <details class="howto"><summary>How to use this page</summary>
+    <ol>
+      <li><strong>Find the match.</strong> Pick a day with the day buttons (today and the last 14 days), then a match; matches are grouped by league. Type a
+        team or league in the filter box, or paste an ESPN match link and press <em>Open</em>.</li>
+      <li><strong>Market results.</strong> Everything is regulation time (90 minutes plus stoppage) unless it says extra time or penalties: result, double
+        chance, correct score, HT/FT, both teams to score, totals, 2UP, corners, cards.</li>
+      <li><strong>Handicaps and totals.</strong> Pick the market, team, Over/Under and period, type the line (e.g. <em>-0.75</em> or <em>2.5</em>) and press
+        <em>Settle</em>. Quarter lines show half win / half loss.</li>
+      <li><strong>Timed markets.</strong> Goals, corners, cards and penalties between two minutes (lightning bets), and the result after X minutes.</li>
+      <li><strong>Player props.</strong> Goals, assists, shots, cards and more per player, goalscorers in order, cards in order and in-game injuries.
+        <em>Void*</em> marks a starter taken off in the 1st half.</li>
+    </ol>
+    <p class="dim">Data comes from ESPN. Stat props settle on the sportsbook's official data provider, so treat ESPN's shots, fouls and corners as a guide
+      on close lines.</p>
+  </details>
+
     <section id="games-view">
       <div class="toolbar">
         <input id="team-filter" type="search" placeholder="Filter by team or league (e.g. Arsenal, Serie A)" autocomplete="off">
@@ -57,6 +72,7 @@
 
   <script src="soccer-markets.js?v=20261208n"></script>
   <script src="recap-injuries.js?v=20261208n"></script>
-  <script src="soccer.js?v=20261208o"></script>
+  <script src="soccer.js?v=20261208x"></script>
+  <script src="help.js?v=20261208y"></script>
 </body>
 </html>

@@ -173,7 +173,9 @@ function officialHtml(f, espnRaw, u, ord) {
       <select id="st-stat">${opt('sig', 'Significant strikes landed')}${opt('total', 'Total strikes landed')}${opt('td', 'Takedowns landed')}${opt('kd', 'Knockdowns')}${opt('sub', 'Submission attempts')}
         ${opt('head', 'Sig. head strikes landed')}${opt('body', 'Sig. body strikes landed')}${opt('leg', 'Sig. leg strikes landed')}</select>
       <select id="st-ou">${opt('over', 'Over')}${opt('under', 'Under')}</select> <input id="st-value" type="number" step="0.5" value="49.5">
-      <button type="submit" class="secondary">Settle</button> <span id="st-result"></span></form>`;
+      <button type="submit" class="secondary">Settle</button> <span id="st-result"></span></form>
+    <p class="hint"><strong>Stat Over/Under:</strong> pick one fighter or both combined, the stat and Over or Under, type the line (e.g.
+      <strong>49.5</strong> significant strikes) and press Settle. Counts are landed, as on ufcstats.com.</p>`;
 }
 function statValue(u, ord, who, stat) {
   const one = p => {
@@ -222,8 +224,10 @@ function renderFight(ev, c) {
       <input id="sp-value" type="number" step="0.5" value="-3.5"> <button type="submit" class="secondary">Settle</button> <span id="sp-result"></span></form>
     <form id="tr-form" class="race-form">Total rounds: <select id="tr-ou">${opt('over', 'Over')}${opt('under', 'Under')}</select>
       <input id="tr-value" type="number" step="0.5" value="1.5"> <button type="submit" class="secondary">Settle</button> <span id="tr-result"></span></form>
-    <p class="dim small">Fight spread: a win by KO, TKO, submission or disqualification covers any spread; a decision applies the spread to the combined
-      judges' points. Total rounds with a whole number pushes only if the fight ends exactly at that round's final bell.</p>` : ''}
+    <p class="hint"><strong>Fight spread:</strong> pick the fighter, type their spread as offered (e.g. <strong>-3.5</strong> or <strong>+5.5</strong>) and press
+      Settle. A win by KO, TKO, submission or disqualification covers any spread; a decision applies the spread to the combined judges' points.
+      <strong>Total rounds:</strong> pick Over or Under, type the line (e.g. <strong>1.5</strong>) and press Settle; X.5 lines split at 2:30 of the next round,
+      and a whole number pushes only if the fight ends exactly at that round's final bell.</p>` : ''}
     ${ord ? '' : `<p class="dim small">Until the ufcstats.com page is pasted, results come from ESPN (unofficial), and stat props and the exact method can't be settled.</p>`}`;
   $('ufcs-read')?.addEventListener('click', () => {
     const text = $('ufcs-paste').value;

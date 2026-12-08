@@ -406,7 +406,10 @@ function injuriesTable() {
 function gameBookOffenseHtml(pbpDiffs) {
   if (CFG.league !== 'nfl' || !state.gameBook?.pdf || !/final/i.test(state.game?.status || '')) return '';
   const btn = `<div class="race-form"><button type="button" class="secondary gb-run">${state.gbOffense ? 'Check the official game book again' : 'Check against the official game book'}</button>
-    <span class="gb-status dim">${esc(state.gbStatus || '')}</span></div>`;
+    <span class="gb-status dim">${esc(state.gbStatus || '')}</span></div>
+    ${state.gbOffense ? '' : `<p class="hint">Reads the NFL's official game book (takes a few seconds) and compares every player's passing, rushing and receiving
+      with ESPN, finds plays ESPN's play-by-play is missing, adds the game book's injury updates and checks defensive tackles. Use it before grading
+      close lines; the game book is posted shortly after the game ends.</p>`}`;
   const g = state.gbOffense;
   if (!g) return btn;
   const abbr = full => (full === state.game.away.name ? state.game.away.abbr : full === state.game.home.name ? state.game.home.abbr : full);
@@ -477,6 +480,9 @@ function renderProps(first) {
           ${pr.teams.map(t => `<option>${esc(t.abbr)}</option>`).join('')}</select></label>
         <label class="inline">Period <select id="props-period">${pr.periods.map(p => `<option value="${p.key}">${esc(p.label)}</option>`).join('')}</select></label>
       </div>
+      <p class="hint"><strong>Team</strong> shows one team's players. <strong>Period</strong> picks the stretch the prop is for (full game, a half or a
+        quarter). Tables are passing, rushing and receiving, then touchdown scorers, kicking, punting and defense. "Long" is the longest single play;
+        "1st … yds" is the yards on the player's first play of that kind.</p>
       <div id="props-body"></div>`;
     $('props-team').addEventListener('change', () => renderProps(false));
     $('props-period').addEventListener('change', () => renderProps(false));
@@ -695,6 +701,8 @@ function renderMarkets() {
       <button type="submit" class="secondary">Check</button>
       <span id="race-result"></span>
     </form>
+    <p class="hint"><strong>Race to X points:</strong> type the points (e.g. 7), pick the period the market is for and press Check: it shows which team
+      reached that score first and on which play. "Neither team" means no team got there in that period.</p>
 
     ${list('Firsts', m.rows.firsts)}
 

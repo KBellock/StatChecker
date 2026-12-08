@@ -160,6 +160,8 @@ function renderMarkets() {
       <button type="submit" class="secondary">Check</button> <span id="race-result"></span></form>
     <form id="xth-form" class="race-form">Team to score run number <input id="xth-x" type="number" min="1" value="1">
       <button type="submit" class="secondary">Check</button> <span id="xth-result"></span></form>
+    <p class="hint"><strong>Race to X:</strong> type the number, choose runs or hits and press Check: it shows which team got there first and in which
+      inning. <strong>Team to score run number X:</strong> which team scored the game's Xth run (1 = the first run).</p>
     ${list('First team to …', m.rows.firsts)}
     <p class="dim small">A 2-way bet is void if the event doesn't happen; in a 3-way bet the "none" option wins. The official scorer's decisions apply.</p>`;
   $('race-form').addEventListener('submit', e => {
@@ -182,6 +184,8 @@ function renderProps() {
       <p class="dim">From MLB's official box score. Batter props need the player to start and get a plate appearance; pitcher props need the
         pitcher to start and throw a pitch.</p>
       <div class="toolbar"><label class="inline">Team <select id="props-team"><option value="">Both teams</option></select></label></div>
+      <p class="hint"><strong>Team</strong> shows one team's players in every table below. Greyed-out batters came off the bench (batter props need a
+        starter). The plate appearance lookups are at the bottom of this section.</p>
       <div id="props-body"></div>`;
     $('props-team').addEventListener('change', renderProps);
   }

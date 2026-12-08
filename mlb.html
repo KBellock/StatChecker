@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MLB – StatChecker</title>
-  <link rel="stylesheet" href="styles.css?v=20261208p">
+  <link rel="stylesheet" href="styles.css?v=20261208x">
 </head>
 <body>
   <header class="site-header">
@@ -27,8 +27,20 @@
     <h1>MLB</h1>
     <p class="sub">Pick a date and a game to see the line score, market results and player props. Opens on the most recent day with games.</p>
   </header>
-
   <main>
+  <details class="howto"><summary>How to use this page</summary>
+    <ol>
+      <li><strong>Find the game.</strong> Use the date box or the ‹ › arrows to change day, type a team in the filter box, or paste an mlb.com Gameday link
+        and press <em>Open</em>.</li>
+      <li><strong>Market results.</strong> Line score, inning groups (1st inning, first 3/5/7, full game), run line, totals, race to X runs and firsts.</li>
+      <li><strong>Player props.</strong> Batter and pitcher tables, starting pitchers' 1st inning, player firsts and specials, and Fair Play injury checks.</li>
+      <li><strong>Plate appearance lookups.</strong> Pick a batter and which plate appearance (1st, 2nd …) to see its result and the pitches, or pick a
+        pitcher and which batter faced.</li>
+      <li>For a game still in progress, press <em>Refresh</em>.</li>
+    </ol>
+    <p class="dim">Data comes from MLB's official stats feed (statsapi.mlb.com), the same source as the MLB.com box score.</p>
+  </details>
+
     <section id="games-view">
       <div class="toolbar">
         <div class="week-nav">
@@ -61,6 +73,7 @@
 
   <script src="mlb-markets.js?v=20261208n"></script>
   <script src="recap-injuries.js?v=20261208n"></script>
-  <script src="mlb.js?v=20261208o"></script>
+  <script src="mlb.js?v=20261208x"></script>
+  <script src="help.js?v=20261208y"></script>
 </body>
 </html>

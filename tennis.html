@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tennis – StatChecker</title>
-  <link rel="stylesheet" href="styles.css?v=20261208p">
+  <link rel="stylesheet" href="styles.css?v=20261208x">
 </head>
 <body>
   <header class="site-header">
@@ -27,8 +27,18 @@
     <h1>Tennis</h1>
     <p class="sub">ATP and WTA tournaments: pick a match to see set betting, handicaps, totals and other market results.</p>
   </header>
-
   <main>
+  <details class="howto"><summary>How to use this page</summary>
+    <ol>
+      <li><strong>Pick the tour</strong> (ATP or WTA). Tournaments from the last 14 days are listed; <em>Show earlier</em> goes further back.</li>
+      <li><strong>Search</strong> a player to list their matches directly, or click a tournament, choose the draw (singles, doubles, qualifying) and click
+        a match.</li>
+      <li><strong>Match results.</strong> Match winner, set betting, sets, games, tiebreaks and more, with retirements handled per the rules.</li>
+      <li><strong>Handicaps and totals.</strong> Pick the market, player or Over/Under, the set if needed, type the line and press <em>Settle</em>.</li>
+    </ol>
+    <p class="dim">Data comes from ESPN (set and game scores only). Point-level markets (aces, breaks, game and point betting) can't be settled here.</p>
+  </details>
+
     <section id="list-view">
       <div class="toolbar">
         <div class="tour-switch"><button type="button" class="tour-btn active" data-tour="atp">ATP</button><button type="button" class="tour-btn" data-tour="wta">WTA</button></div>
@@ -46,6 +56,8 @@
         <label class="inline">Draw <select id="draw"></select></label>
         <input id="event-search" type="search" placeholder="Filter by player" autocomplete="off">
       </div>
+      <p class="hint"><strong>Draw</strong> picks singles, doubles, mixed or qualifying; matches are listed by round, latest round first. Type a name to
+        filter. Click a match to see its market results. Small raised numbers are tiebreak points.</p>
       <div id="event-status" class="status"></div>
       <div id="event-matches"></div>
     </section>
@@ -62,6 +74,7 @@
     official result from the organizing body; always confirm for anything critical.</footer>
 
   <script src="tennis-markets.js?v=20261208k"></script>
-  <script src="tennis.js?v=20261208k"></script>
+  <script src="tennis.js?v=20261208x"></script>
+  <script src="help.js?v=20261208y"></script>
 </body>
 </html>

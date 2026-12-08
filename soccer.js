@@ -116,6 +116,7 @@ async function loadGame(id, first) {
       status: comp.status?.type?.detail || '', state: comp.status?.type?.state, completed: comp.status?.type?.completed,
     };
     state.mk = window.SoccerMarkets.compute(data);
+    state.recap = data.article?.story || '';
     setStatus(status, state.game.state === 'pre' ? `This match hasn't started yet (kick-off ${kickoff(comp.date)}).` : '');
     renderHeader();
     renderMarkets();
@@ -304,6 +305,8 @@ function renderProps(first) {
     ${m.extraTime ? '<p class="status error">This match went to extra time: shots, fouls, offsides and saves above include extra time, but props are regulation only. Use the official data for those.</p>' : ''}
     ${dnp.length ? `<p class="dim small"><strong>Didn't play (props void):</strong> ${dnp.map(p => `${esc(p.name)} (${esc(p.team)})`).join(', ')}</p>` : ''}
 
+    ${injuriesHtml(team)}
+
     <h3>Goalscorers <span class="dim">(regulation, own goals don't count)</span></h3>
     ${allSc.length ? `<table class="mkt-table"><tbody>
       <tr><th>First goalscorer</th><td><strong>${esc(allSc[0].scorer)}</strong> <span class="dim">${esc(m.T(allSc[0].side).short)}, ${esc(allSc[0].t?.display)}</span></td></tr>
@@ -325,6 +328,28 @@ function renderProps(first) {
       ${regCards.map((c, i) => `<tr${team && c.side !== team ? ' class="dim"' : ''}><td>${i + 1}</td><td>${esc(c.t?.display)}</td><th>${esc(c.player)} <span class="dim">${esc(m.T(c.side)?.short || '')}</span></th><td>${c.red ? '<strong>Red</strong>' : 'Yellow'}</td></tr>`).join('')}
       </tbody></table>` : '<p class="dim">No cards ("No Card Shown" wins where offered).</p>'}
     <p class="dim small">Cards shown before kick-off, after the final whistle, or to coaches and unused/replaced substitutes don't count.</p>`;
+}
+
+// In-game injuries (Fair Play: a starter injured or substituted in the 1st half): from ESPN's commentary, plus the recap.
+function injuriesHtml(team) {
+  const m = state.mk;
+  const list = m.injuries.filter(i => !team || i.side === team || !i.side);
+  const recap = window.RecapInjuries ? window.RecapInjuries.extract(state.recap) : [];
+  const norm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();   // "Bastián" = "Bastian"
+  const startedNames = new Set(m.players.filter(p => p.starter).map(p => `${p.side}|${norm(p.name)}`));
+  const half = i => (i.period === 1 ? '1st half' : i.period === 2 ? '2nd half' : 'extra time');
+  const rows = list.map(i => {
+    const starter = startedNames.has(`${i.side}|${norm(i.player)}`);
+    const fp = i.kind === 'Taken off injured' && i.period === 1 && starter ? '<strong>Started, off injured in the 1st half</strong>' : '';
+    return `<tr><td>${esc(i.t?.display || '')}</td><td>${half(i)}</td><th>${esc(i.player)} <span class="dim">${esc(m.T(i.side)?.short || '')}</span></th>
+      <td>${esc(i.kind)}${i.replacedBy ? ` <span class="dim">(replaced by ${esc(i.replacedBy)})</span>` : ''}</td><td>${fp || DASH}</td></tr>`;
+  }).join('');
+  return `<h3>In-game injuries</h3>
+    ${rows ? `<table class="mkt-table num props"><thead><tr><th>Minute</th><th>Half</th><th>Player</th><th>What happened</th><th>Fair Play</th></tr></thead><tbody>${rows}</tbody></table>`
+      : `<p class="dim">${m.has.commentary ? 'No injuries in ESPN\'s commentary for this match.' : 'ESPN has no commentary for this match, so injuries can\'t be checked here.'}</p>`}
+    ${window.RecapInjuries ? window.RecapInjuries.box(recap, 'ESPN match report') : ''}
+    <p class="dim small">Fair Play covers a starter who is injured or substituted in the 1st half; any 1st half substitution of a starter is already
+      marked Void* in the table above. "Treated for an injury" is a stoppage for treatment: the player may have carried on.</p>`;
 }
 
 function statKey(items) {

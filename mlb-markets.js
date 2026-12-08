@@ -290,7 +290,44 @@
       return out;
     }
 
+    // ---------- Fair Play injury checks ----------
+    // Pitcher: started, threw a pitch, left injured before facing 9 batters. Batter: started, had 1 plate appearance, left
+    // before a 2nd. The feed has "Injury" events naming the player ("… left the game due to an injured leg"), "Injury Delay"
+    // advisories, and the substitutions (who replaced whom, and when).
+    const actions = [];
+    plays.forEach((p, pi) => (p.playEvents || []).forEach((e, ei) => { if (e.type === 'action') actions.push({ p, e, seq: pi * 1000 + ei }); }));
+    const desc = a => a.e.details?.description || '';
+    const isInjury = a => /injur/i.test(a.e.details?.eventType || '') || /^injury$/i.test(a.e.details?.event || '') || /due to (an? )?injur|left the game/i.test(desc(a));
+    const isDelay = a => /injury delay/i.test(desc(a));
+    const injuryEvents = actions.filter(a => isInjury(a) || isDelay(a)).map(a => ({ when: when(a.p), seq: a.seq, delay: isDelay(a) && !isInjury(a), text: desc(a), playerId: a.e.player?.id, player: a.e.player?.id ? nameOf(a.e.player.id) : '' }));
+    const lastName = n => String(n || '').split(' ').filter(w => !/^(jr\.?|sr\.?|ii|iii|iv)$/i.test(w)).pop() || '';
+    // The substitution that took the player out of the game.
+    const removal = pl => actions.find(a => /substitution/i.test(a.e.details?.eventType || '')
+      && (a.e.replacedPlayer?.id === pl.id || new RegExp(`replaces (?:[a-z ]+ )?${pl.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(desc(a))));
+    // Injury delays carry the player being treated; "Injury" events are the team's announcement, often innings later.
+    const evidence = (pl, rem) => {
+      const named = injuryEvents.find(i => !i.delay && (i.playerId === pl.id || new RegExp(`\\b${lastName(pl.name)}\\b`, 'i').test(i.text)));
+      const myDelay = injuryEvents.find(i => i.delay && i.playerId === pl.id && (!rem || i.seq <= rem.seq));
+      const nearDelay = !myDelay && rem && injuryEvents.find(i => i.delay && i.seq < rem.seq && rem.seq - i.seq < 2000);
+      const parts = [];
+      if (myDelay) parts.push(`Injury delay for him in the ${myDelay.when}`);
+      else if (nearDelay) parts.push(`Injury delay in the ${nearDelay.when}, just before he was replaced`);
+      if (named) parts.push(`Announced ${named.when}: ${named.text}`);
+      return parts.length ? { strong: !!(named || myDelay), text: parts.join(' · '), injuredAt: myDelay?.when || nearDelay?.when || '' } : null;
+    };
+    const fairPlay = { injuries: injuryEvents, pitchers: [], batters: [] };
+    for (const sp of pitchers.filter(p => p.starter && p.pitches >= 1 && p.bf < 9)) {
+      const rem = removal(sp);
+      fairPlay.pitchers.push({ ...sp, left: rem ? when(rem.p) : '', replacedBy: rem ? nameOf(rem.e.player?.id) : '', evidence: evidence(sp, rem) });
+    }
+    for (const b of batters.filter(b => b.starter && b.pa === 1)) {
+      const rem = removal(b);
+      if (!rem) continue;   // still in the game, just didn't bat again
+      fairPlay.batters.push({ ...b, left: when(rem.p), replacedBy: nameOf(rem.e.player?.id), how: desc(rem), evidence: evidence(b, rem) });
+    }
+
     return {
+      fairPlay,
       plateAppearances,
       away, home, innings, sched, played, final, groups, rows, race, xthRun, batters, pitchers, firstInning, playerFirsts,
       hitsTotals: { a: hitsA, h: hitsH }, errors: { a: errA, h: errH },

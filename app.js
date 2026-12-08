@@ -240,6 +240,7 @@ async function loadPlayByPlay(gameId, firstLoad = false) {
   setStatus(status, 'Loading play-by-play…');
   try {
     const data = await getJson(`${API}/summary?event=${encodeURIComponent(gameId)}`);
+    state.recap = data.article?.story || '';
     const comp = data.header.competitions[0];
     const team = ha => {
       const c = comp.competitors.find(x => x.homeAway === ha);
@@ -483,6 +484,7 @@ function renderProps() {
       ['FG', 'field goals made/attempted'], ['3PT', 'three-pointers made/attempted'], ['FT', 'free throws made/attempted (percentages to two decimals)'],
     ])}
     ${game ? '' : `<p class="dim small">${esc(per.label)} numbers are from the play-by-play; players who didn't record anything in the period aren't listed.</p>`}
+    ${game ? `${window.RecapInjuries ? window.RecapInjuries.box(window.RecapInjuries.extract(state.recap), 'ESPN game recap') : ''}` : ''}
     ${dnp.length && game ? `<p class="dim small"><strong>Did not play (props void):</strong> ${dnp.map(p => `${esc(p.name)} (${esc(p.team)}${p.reason ? `, ${esc(p.reason.toLowerCase())}` : ''})`).join(', ')}</p>` : ''}
     <h3>Most … ${game ? '' : `<span class="dim">(${esc(per.label)})</span>`}</h3>
     <table class="mkt-table"><tbody>${m.leaders(period, team).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>

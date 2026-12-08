@@ -124,6 +124,25 @@
       corners.push({ period, t, side: sideOf(p.team) || (/^Corner, ([^.]+)\./.exec(p.text || '') ? sideOf({ displayName: /^Corner, ([^.]+)\./.exec(p.text)[1] }) : null), maybeNotTaken: !!endOfHalf && !!t?.stoppage, text: p.text });
     });
 
+    // In-game injuries from the commentary (Fair Play: 1st half injury or substitution):
+    // "Substitution, Colo-Colo. Vicente Martínez replaces Rodrigo Catalán because of an injury."
+    // "Delay in match because of an injury Sebastian Vega (Colo-Colo)."
+    const injuries = [];
+    const norm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const rosterSide = name => {
+      for (const r of data.rosters || []) if ((r.roster || []).some(p => norm(p.athlete?.displayName) === norm(name))) return sideOf(r.team);
+      return null;
+    };
+    for (const c of data.commentary || []) {
+      const text = c.text || c.play?.text || '';
+      const period = c.play?.period?.number || (c.time?.value != null && c.time.value > 2700 ? 2 : 1);
+      const t = parseClock(c.time?.displayValue || c.play?.clock?.displayValue, period);
+      let m = /^Substitution, ([^.]+)\. (.+?) replaces (.+?) because of an injury/i.exec(text);
+      if (m) { injuries.push({ period, t, side: sideOf({ displayName: m[1] }) || rosterSide(m[3]) || rosterSide(m[2]), player: m[3].trim(), kind: 'Taken off injured', replacedBy: m[2].trim() }); continue; }
+      m = /^Delay in match because of an injury (.+?) \(([^)]+)\)/i.exec(text);
+      if (m) injuries.push({ period, t, side: sideOf({ displayName: m[2] }) || rosterSide(m[1]), player: m[1].trim(), kind: 'Treated for an injury' });
+    }
+
     const has = { events: !!data.keyEvents?.length, commentary: plays.length > 20, box: !!data.boxscore?.teams?.[0]?.statistics?.length, rosters: !!data.rosters?.some(r => r.roster?.length) };
     const extraTime = goals.some(g => g.period > 2) || ke.some(e => (e.period?.number || 1) > 2 && !e.shootout && (e.period?.number || 1) <= 4) || /AET|PEN/.test(statusName);
     const hadShootout = /PEN/.test(statusName) || home.shootout != null || shootout.length > 0;
@@ -349,7 +368,7 @@
 
     return {
       home, away, T, PERIOD_NAMES, statusName, has, extraTime, hadShootout, notes, cornerNotes,
-      goalListOk, goals, cards, subs, corners, cornersFromBox, shootout, pensInPlay, periods, rows, players, scorers, twoUp,
+      goalListOk, injuries, goals, cards, subs, corners, cornersFromBox, shootout, pensInPlay, periods, rows, players, scorers, twoUp,
       scoreAt, window, race, line, settleQuarter, parseClock,
     };
   }

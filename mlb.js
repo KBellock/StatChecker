@@ -98,6 +98,13 @@ async function loadGame(pk) {
     const feed = await getJson(`${API}/v1.1/game/${encodeURIComponent(pk)}/feed/live`);
     state.feed = feed;
     state.mk = window.MLBMarkets.compute(feed);
+    // MLB.com's game recap (written after the game), for injury mentions. Optional: the page works without it.
+    state.recap = null;
+    getJson(`${API}/v1/game/${encodeURIComponent(pk)}/content`).then(c => {
+      const r = c.editorial?.recap?.mlb;
+      state.recap = r ? { body: r.body || '', link: r.url || '' } : null;
+      if ($('mlb-recap-inj')) $('mlb-recap-inj').innerHTML = recapBox();
+    }, () => {});
     setStatus($('game-status'), feed.gameData.status.abstractGameState === 'Preview' ? "This game hasn't started yet." : '');
     renderHeader(); renderLinescore(); renderMarkets(); renderProps();
   } catch (e) {
@@ -201,6 +208,7 @@ function renderProps() {
     <h3>Pitchers</h3>
     <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr>${['Pitcher', 'IP', 'Outs', 'K', 'H', 'R', 'ER', 'BB', 'HBP', 'HR', 'Pitches', 'Batters faced', 'Decision'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${pit}</tbody></table></div>
     <p class="dim small">Runs allowed include unearned runs. Walks allowed exclude hit-by-pitch and include intentional walks. A starter needs 5 innings for a win.</p>
+    ${fairPlayHtml(keep)}
     <h3>Starting pitchers: 1st inning</h3>
     <table class="mkt-table num props"><thead><tr><th>Starter</th><th>Batters faced</th><th>Strikeouts</th><th>1+ strikeout in the 1st</th><th>Perfect start (3 batters)</th><th>Struck out the side</th></tr></thead><tbody>${fi}</tbody></table>
     ${list('Player firsts and specials', m.playerFirsts)}
@@ -222,6 +230,34 @@ function renderProps() {
     <div id="pf-body"></div>`;
   setupLookup('pa');
   setupLookup('pf');
+}
+
+// ---------- Fair Play injury checks ----------
+function recapBox() {
+  if (!window.RecapInjuries || !state.recap) return '';
+  return window.RecapInjuries.box(window.RecapInjuries.extract(state.recap.body), 'MLB.com game recap', state.recap.link);
+}
+function fairPlayHtml(keep) {
+  const fp = state.mk.fairPlay;
+  if (!fp) return '';
+  const ev = e => (e ? `${e.strong ? '<strong>Injury:</strong> ' : ''}${esc(e.text)}` : '<span class="dim">No injury in the game feed (planned exit, e.g. an opener or pinch-hitter?)</span>');
+  const pit = fp.pitchers.filter(keep).map(p => `<tr><th>${esc(p.name)} <span class="dim">${esc(p.team)}</span></th><td>${p.pitches}</td><td><strong>${p.bf}</strong></td>
+    <td>${esc(p.left || '—')}${p.replacedBy ? ` <span class="dim">→ ${esc(p.replacedBy)}</span>` : ''}</td><td class="wrap">${ev(p.evidence)}</td></tr>`).join('');
+  const bat = fp.batters.filter(keep).map(b => `<tr><th>${esc(b.name)} <span class="dim">${esc(b.team)}</span></th><td>1</td>
+    <td>${esc(b.left)} <span class="dim">→ ${esc(b.replacedBy)}</span></td><td class="wrap">${ev(b.evidence)}</td></tr>`).join('');
+  const all = fp.injuries.map(i => `<li><strong>${esc(i.when)}</strong>: ${esc(i.text)}${i.delay && i.player ? ` <span class="dim">(player listed: ${esc(i.player)})</span>` : ''}</li>`).join('');
+  return `<h3>Fair Play injury checks</h3>
+    ${pit ? `<p class="dim small">Starting pitchers who threw a pitch and left before facing 9 batters:</p>
+      <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr><th>Starter</th><th>Pitches</th><th>Batters faced</th><th>Left</th><th>Injury evidence</th></tr></thead><tbody>${pit}</tbody></table></div>`
+      : '<p class="dim small">No starting pitcher left before facing 9 batters.</p>'}
+    ${bat ? `<p class="dim small">Starting batters replaced after 1 plate appearance (before a 2nd):</p>
+      <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr><th>Batter</th><th>PA</th><th>Left</th><th>Injury evidence</th></tr></thead><tbody>${bat}</tbody></table></div>`
+      : '<p class="dim small">No starting batter was replaced after just 1 plate appearance.</p>'}
+    ${all ? `<p class="dim small">Injury events in the game feed: "Injury Delay" is a stoppage (the player listed is in the play and may not be the one hurt);
+      "left the game due to…" is the team's announcement, often an inning or more after the injury.</p><ul class="small">${all}</ul>` : '<p class="dim small">No injury events in the game feed.</p>'}
+    <div id="mlb-recap-inj">${recapBox()}</div>
+    <p class="dim small">Fair Play: a pitcher who starts, throws at least 1 pitch and leaves injured before facing 9 batters; a batter who starts, has 1 plate
+      appearance and leaves before a 2nd. Leaving without an injury (an opener, a pinch-hitter) isn't covered.</p>`;
 }
 
 // ---------- plate appearance lookups ----------

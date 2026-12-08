@@ -372,6 +372,10 @@ function renderDataCheck() {
 // has "was injured during the play" and "has returned"; the game book adds "return is Questionable" and "is Out of the game".
 function injuriesHtml() {
   if (!window.Injuries || !state.raw) return '';
+  const recap = window.RecapInjuries ? window.RecapInjuries.box(window.RecapInjuries.extract(state.raw.article?.story), 'ESPN game recap') : '';
+  return injuriesTable() + recap;
+}
+function injuriesTable() {
   const plays = (state.raw.drives?.previous || []).flatMap(d => d.plays || [])
     .map(p => ({ period: p.period?.number, clock: p.clock?.displayValue, text: p.text || '', source: 'ESPN' }));
   const book = state.gbPages ? window.Injuries.fromGameBook(state.gbPages) : [];

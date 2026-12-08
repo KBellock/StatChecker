@@ -118,6 +118,7 @@ async function loadGame(id, first) {
   setStatus(status, 'Loading game…');
   try {
     const data = await getJson(`${API}/summary?event=${encodeURIComponent(id)}`);
+    state.recap = data.article?.story || '';
     const comp = data.header.competitions[0];
     state.game = { id, date: comp.date ? etDateString(new Date(comp.date)) : '', status: comp.status?.type?.detail || comp.status?.type?.shortDetail || '', state: comp.status?.type?.state };
     state.mk = window.NHLMarkets.compute(data);
@@ -249,6 +250,7 @@ function renderProps(first) {
       ['Blocks made', "opponents' shots this player blocked"], ['Hits', 'hits'],
       ...(game ? [['TOI', 'time on ice'], ['+/-', 'plus/minus'], ['PIM', 'penalty minutes']] : []),
     ])}
+    ${game ? `${window.RecapInjuries ? window.RecapInjuries.box(window.RecapInjuries.extract(state.recap), 'ESPN game recap') : ''}` : ''}
     <p class="dim small">${game ? 'Players with no ice time are left out (props void).' : 'Players who did nothing counted here in the period are left out.'}</p>
     <h3>Goalscorers ${game ? '' : `<span class="dim">(${esc(m.propPeriods.find(p => p.key === period).label)})</span>`}</h3>
     ${sc.length ? `<table class="mkt-table"><tbody>

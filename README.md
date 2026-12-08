@@ -154,6 +154,16 @@ when they were injured (quarter, clock, 1st or 2nd half), whether they returned,
 play-by-play has "was injured during the play" and "has returned to the game"; the official NFL game book adds the
 "return is Questionable" and "is Out of the game" updates ESPN leaves out, merged in after the game book check runs.
 
+## Injury checks on the other tabs (Fair Play)
+
+- **Soccer:** ESPN's commentary has "X replaces Y because of an injury" and "Delay in match because of an injury" with the
+  minute; starters taken off injured in the 1st half are flagged.
+- **MLB:** starting pitchers who threw a pitch and left before facing 9 batters, and starting batters replaced after 1 plate
+  appearance, with the game feed's "Injury Delay" stoppages and "left the game due to…" announcements as evidence.
+- **All tabs:** injury sentences picked out of the game recap written after the game (`recap-injuries.js`): ESPN's AP recap
+  for NFL, NBA, NHL, college and soccer, MLB.com's recap for MLB. NBA's play-by-play records no injuries, so for NBA the
+  recap is the only in-game source.
+
 ## NCAA Basketball
 
 Works like the NBA page (field goal checker, market results, player props) for men's Division I games from the last

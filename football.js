@@ -393,7 +393,12 @@ function renderProps(first) {
   const st = pr.stats(period);
   const v = x => (x == null ? DASH : esc(x));
   // Peak running total, shown only where it was higher than the final number (NFL Over rule).
-  const pk = r => (CFG.league === 'nfl' && game && r.peak != null && r.peak > r.yds ? `<strong>${r.peak}</strong>` : DASH);
+  const pk = r => {
+    if (!(CFG.league === 'nfl' && game && r.peak != null && r.peak > r.yds)) return DASH;
+    // If the play-by-play total doesn't match the official total, the peak can't be trusted.
+    return r.peakSure ? `<strong>${r.peak}</strong>`
+      : `<span class="peak-unsure" title="Play-by-play doesn't add up to the official total for this player, so this peak may be wrong. Check the official game book.">${r.peak}?</span>`;
+  };
   const table = (title, head, rows, note = '') => rows.length ? `
     <h3>${esc(title)}</h3>
     <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead>
@@ -402,7 +407,7 @@ function renderProps(first) {
   const peakHead = CFG.league === 'nfl' && game ? ['Peak yds*'] : [];
   const peakCell = r => (CFG.league === 'nfl' && game ? `<td>${pk(r)}</td>` : '');
   const peakNote = CFG.league === 'nfl' && game
-    ? '*Peak: the highest running total during the game, shown when it was higher than the final number. Per the NFL rule, an Over reached at any point wins even if later plays reduce the total (Unders use the final box score).' : '';
+    ? '*Peak: the highest running total during the game, shown when it was higher than the final number. Per the NFL rule, an Over reached at any point wins even if later plays reduce the total (Unders use the final box score). A ? means the play-by-play doesn\'t add up to the official total for that player, so check the game book.' : '';
 
   const pass = st.pass.filter(keep).map(r => `<tr>${who(r)}<td>${r.cmp}/${r.att}</td><td><strong>${r.yds}</strong></td><td>${r.td}</td><td>${r.int}</td><td>${v(r.long)}</td><td>${v(r.first)}</td>${peakCell(r)}</tr>`);
   const rush = st.rush.filter(keep).map(r => `<tr>${who(r)}<td>${r.att}</td><td><strong>${r.yds}</strong></td><td>${r.td}</td><td>${v(r.long)}</td><td>${v(r.first)}</td>${peakCell(r)}</tr>`);

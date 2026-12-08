@@ -109,12 +109,12 @@
           if (c.passing) {
             const [cmp, att] = String(c.passing['C/ATT'] || '0/0').split('/').map(Number);
             rows.pass.push({ name: b.name, team: b.team, cmp, att, yds: num(c.passing.YDS), td: num(c.passing.TD), int: num(c.passing.INT),
-              long: pl?.pass.long ?? null, first: pl?.pass.first ?? null, peak: peak[`${b.key}|pass`] });
+              long: pl?.pass.long ?? null, first: pl?.pass.first ?? null, peak: peak[`${b.key}|pass`], peakSure: running[`${b.key}|pass`] === num(c.passing.YDS) });
           }
           if (c.rushing) rows.rush.push({ name: b.name, team: b.team, att: num(c.rushing.CAR), yds: num(c.rushing.YDS), td: num(c.rushing.TD),
-            long: num(c.rushing.LONG), first: pl?.rush.first ?? null, peak: peak[`${b.key}|rush`] });
+            long: num(c.rushing.LONG), first: pl?.rush.first ?? null, peak: peak[`${b.key}|rush`], peakSure: running[`${b.key}|rush`] === num(c.rushing.YDS) });
           if (c.receiving) rows.rec.push({ name: b.name, team: b.team, rec: num(c.receiving.REC), yds: num(c.receiving.YDS), td: num(c.receiving.TD),
-            long: num(c.receiving.LONG), first: pl?.rec.first ?? null, tgts: c.receiving.TGTS, peak: peak[`${b.key}|rec`] });
+            long: num(c.receiving.LONG), first: pl?.rec.first ?? null, tgts: c.receiving.TGTS, peak: peak[`${b.key}|rec`], peakSure: running[`${b.key}|rec`] === num(c.receiving.YDS) });
         }
       } else {
         for (const p of Object.values(fromPlays)) {

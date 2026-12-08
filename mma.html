@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UFC – StatChecker</title>
+  <link rel="stylesheet" href="styles.css?v=20261208p">
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="index.html">StatChecker</a>
+      <nav class="sitenav" aria-label="Sports">
+        <a href="index.html">NBA</a>
+        <a href="nfl.html">NFL</a>
+        <a href="mlb.html">MLB</a>
+        <a href="nhl.html">NHL</a>
+        <a href="soccer.html">Soccer</a>
+        <a href="tennis.html">Tennis</a>
+        <a href="mma.html" class="active" aria-current="page">UFC</a>
+        <a href="ncaaf.html">NCAA Football</a>
+        <a href="ncaab.html">NCAA Basketball</a>
+      </nav>
+    </div>
+  </header>
+  <header class="topbar">
+    <h1>UFC</h1>
+    <p class="sub">Pick an event and a fight to see the result, method, round and time, and settle fight markets per the MMA house rules.</p>
+  </header>
+
+  <main>
+    <section id="list-view">
+      <div class="toolbar"><input id="search" type="search" placeholder="Search a fighter or event (e.g. Adesanya, UFC 334)" autocomplete="off"></div>
+      <p class="dim small"><span id="window-note"></span> <button type="button" id="more-btn" class="link-btn">Show earlier</button></p>
+      <div id="list-status" class="status">Loading events…</div>
+      <div id="list"></div>
+    </section>
+
+    <section id="event-view" hidden>
+      <button id="back-list" class="link-btn">&larr; All events</button>
+      <div id="event-header" class="game-header"></div>
+      <div id="event-status" class="status"></div>
+      <div id="event-fights"></div>
+    </section>
+
+    <section id="fight-view" hidden>
+      <button id="back-event" class="link-btn">&larr; Fight card</button>
+      <div id="fight-header" class="game-header"></div>
+      <div id="fight-status" class="status"></div>
+      <section id="fight-body" class="markets"></section>
+    </section>
+  </main>
+
+  <footer>Data: ESPN's public UFC feed (unofficial results). Bets settle on the official result announced at the end of the fight; stats and exact
+    method settle on ufcstats.com. Unofficial tool: always confirm for anything critical.</footer>
+
+  <script src="mma-markets.js?v=20261208t"></script>
+  <script src="mma.js?v=20261208t"></script>
+</body>
+</html>

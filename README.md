@@ -1,6 +1,6 @@
-# StatChecker (NBA · NFL · MLB · NHL · Soccer · Tennis · NCAA Football · NCAA Basketball)
+# StatChecker (NBA · NFL · MLB · NHL · Soccer · Tennis · UFC · NCAA Football · NCAA Basketball)
 
-Eight pages, linked from the nav bar at the top:
+Nine pages, linked from the nav bar at the top:
 
 - `index.html`: **NBA Field Goal Checker**
 - `nfl.html`: **NFL Drive Results**
@@ -8,6 +8,7 @@ Eight pages, linked from the nav bar at the top:
 - `nhl.html`: **NHL** market results and player props
 - `soccer.html`: **Soccer** market results and player props (every league ESPN covers)
 - `tennis.html`: **Tennis** (ATP and WTA) set, game, handicap and total market results
+- `mma.html`: **UFC** fight results and market settlement
 - `ncaaf.html`: **NCAA Football Drive Results**
 - `ncaab.html`: **NCAA Basketball** (men's Division I)
 
@@ -273,6 +274,19 @@ ESPN has no point-by-point data or match stats, so aces, breaks of serve, game-l
 Other sources were checked: ESPN's core API has no tennis plays or stats either; Sofascore and atptour.com refuse automated
 requests and the WTA's API only answers its own site, so none of them can be read from this page. Point-level data would
 need a licensed feed (e.g. a paid tennis data API) fetched by a scheduled job with an API key kept as a secret.
+
+## UFC
+
+`mma.html` uses ESPN's UFC scoreboard (`mma.js`, `mma-markets.js`): events from the last 60 days ("Show earlier" for more),
+each card with results, and per fight: winner, method (KO/TKO, submission, decision), round and time of the finish, and each
+judge's scorecard. From those it settles fight winner, method of victory (unanimous/majority/split decision or draw from the
+judges' scores), go the distance, round betting, winning minute, total rounds (X.5 split at 2:30 of the next round) and fight
+spread (stoppage covers; a decision uses the combined judges' points).
+
+ESPN marks its results "unofficial", doesn't split KO from TKO, and has no disqualification, technical decision or no-contest
+detail; the page flags fights where ESPN is missing the method or its winner disagrees with the scorecards. Stat props and the
+exact method settle on ufcstats.com per the house rules; the page links there (reading it automatically would need a scheduled
+job, as ufcstats.com can't be read by other websites).
 
 ## Hosting on GitHub Pages
 

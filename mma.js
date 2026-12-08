@@ -115,6 +115,7 @@ function officialInput(espn, u, ord) {
     ...espn, official: true, winner, state: 'post', outcomeText: '',
     method: draw ? 'Draw' : u.method, exact: draw ? '' : u.method === 'Decision' ? u.exact : `${u.exact}${u.details ? ` — ${u.details}` : ''}`,
     round: u.round, clock: u.time, clockSec: u.timeSec, scheduled: u.scheduled || espn.scheduled, judges,
+    judgeNames: u.judges?.length ? u.judges.map(j => j.judge) : null,
   };
 }
 function officialHtml(f, espnRaw, u, ord) {
@@ -194,7 +195,7 @@ function renderFight(ev, c) {
     <div class="meta">${esc(ev.name)} · ${esc(f.weightClass)} · ${f.scheduled} rounds · ${esc(prettyDate(c.date || ev.date))}</div>
     <div class="meta">Records: ${P(0)} ${esc(f.records[0])} · ${P(1)} ${esc(f.records[1])}</div>`;
   const judges = f.judges ? `<h3>Judges' scorecards</h3>
-    <table class="mkt-table num props"><thead><tr><th></th>${f.judges[0].map((_, i) => `<th>Judge ${i + 1}</th>`).join('')}<th>Combined</th></tr></thead><tbody>
+    <table class="mkt-table num props"><thead><tr><th></th>${f.judges[0].map((_, i) => `<th>${esc(f.judgeNames?.[i] || `Judge ${i + 1}`)}</th>`).join('')}<th>Combined</th></tr></thead><tbody>
     ${[0, 1].map(p => `<tr><th>${P(p)}</th>${f.judges[p].map((v, i) => `<td>${f.cards[i] === p ? `<strong>${v}</strong>` : v}</td>`).join('')}<td><strong>${f.judges[p].reduce((a, b) => a + b, 0)}</strong></td></tr>`).join('')}
     </tbody></table><p class="dim small">${esc(f.decisionType)}. Bold = the fighter that judge scored ahead.</p>` : '';
   const opt = (v, t) => `<option value="${v}">${esc(t)}</option>`;

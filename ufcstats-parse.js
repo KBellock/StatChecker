@@ -9,6 +9,9 @@
   // Method codes on ufcstats.com -> settlement method.
   function methodOf(raw) {
     const m = String(raw || '').trim();
+    // Long form: "Decision - Unanimous", "Decision - Split", "Decision - Majority", "Decision - Technical"
+    const dm = /^decision\s*-\s*(unanimous|split|majority|technical)/i.exec(m);
+    if (dm) { const k = dm[1][0].toUpperCase() + dm[1].slice(1).toLowerCase(); return { method: 'Decision', exact: `${k} Decision` }; }
     if (/^KO\/TKO/i.test(m)) return { method: 'KO/TKO', exact: 'KO/TKO' };
     if (/^SUB/i.test(m)) return { method: 'Submission', exact: 'Submission' };
     if (/^U-DEC/i.test(m)) return { method: 'Decision', exact: 'Unanimous Decision' };

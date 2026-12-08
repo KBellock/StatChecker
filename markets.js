@@ -99,6 +99,7 @@
     const drives = [...(data.drives?.previous || [])];
     if (data.drives?.current && !drives.some(d => d.id === data.drives.current.id)) drives.push(data.drives.current);
     const plays = [];
+    drives.forEach(d => parser?.markPreviousEnds?.(d));   // lets the NFL parser catch stale yardage (see nfl-parse.js)
     drives.forEach((d, di) => (d.plays || []).forEach(p => plays.push({ p, d, di })));
 
     // ---------- scoring ----------

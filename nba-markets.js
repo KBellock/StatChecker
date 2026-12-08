@@ -4,7 +4,7 @@
   const sum = a => a.reduce((x, y) => x + y, 0);
   // Period names: Q1-Q4 for quarters, 1H/2H for halves, then OT, 2OT, ...
   const periodLabel = (n, reg = 4) => (n <= reg ? (reg === 2 ? `${n}H` : `Q${n}`) : (n === reg + 1 ? 'OT' : `${n - reg}OT`));
-  const num = v => (v == null || v === '' || v === '--' ? 0 : Number(String(v).split('-')[0]));
+  const num = v => { const m = String(v ?? '').match(/^\s*([-+]?\d+(?:\.\d+)?)/); return m ? Number(m[1]) : 0; };
   const FT = /free ?throw/i;   // NBA: "Free Throw - 1 of 2"; college: "MadeFreeThrow"
 
   // Minutes elapsed in the game at a play: regulation periods of `pm` minutes (12 NBA, 20 college), 5-minute overtimes.

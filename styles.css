@@ -248,3 +248,10 @@ html { scroll-padding-top: 80px; }
 .logo-lg { width: 30px; height: 30px; object-fit: contain; margin: 0 8px 0 0; vertical-align: -7px; }
 .game-card .team { display: inline-flex; align-items: center; }
 .team-cell { white-space: nowrap; }
+
+/* play-by-play vs official box score check (football) */
+.data-ok { color: var(--two); font-weight: 600; font-size: .9rem; margin: 6px 0 10px; }
+.data-warn { border: 1px solid var(--accent); border-left: 4px solid var(--accent); background: var(--hl); border-radius: 8px;
+  padding: 10px 14px; margin: 6px 0 14px; font-size: .9rem; }
+.data-warn ul { margin: 6px 0; padding-left: 20px; }
+.data-warn a { color: var(--accent); }

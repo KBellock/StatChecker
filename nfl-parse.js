@@ -101,7 +101,7 @@
         const yds = yardsToSpot(play, t);
         return yds == null ? null : { kind: 'rec', player: pm[1].trim(), yards: yds, td: false };
       }
-      const yards = offenseFoulCap(play, t, offense, ym[2] ? 0 : parseInt(ym[1], 10));
+      const yards = fumbleSpot(play, t, offenseFoulCap(play, t, offense, spotCheck(play, t, pm.index, ym[2] ? 0 : parseInt(ym[1], 10))));
       return withLaterals({ kind: 'rec', player: pm[1].trim(), yards, td: !!ym[3] }, t);
     }
     if (/\bpass\b/.test(t.split(/\.\s/)[0])) return null; // incomplete / intercepted / spike
@@ -116,7 +116,9 @@
       }
       let yards = ym[2] ? 0 : parseInt(ym[1], 10);
       if (/\bkneels\b/.test(t) && typeof play.statYardage === 'number' && !play.isPenalty) yards = play.statYardage;
-      yards = offenseFoulCap(play, t, offense, yards);
+      const staleStart = typeof play._prevEnd === 'number' && play._prevEnd !== play.start?.yardsToEndzone;
+      if (!/\bkneels\b/.test(t) || !(typeof play.statYardage === 'number' && !play.isPenalty) || staleStart) yards = spotCheck(play, t, 0, yards);
+      yards = fumbleSpot(play, t, offenseFoulCap(play, t, offense, yards));
       return withLaterals({ kind: 'rush', player: rm[1].trim(), yards, td: !!ym[3] }, t);
     }
     return null;
@@ -135,6 +137,42 @@
 
   // Offensive foul during the play (e.g. holding) enforced at a spot short of where the play ended:
   // official stats only credit yards up to that spot.
+  // The play text gives both the yards ("for 2 yards") and where the play ended ("to PHI 46"). When an official
+  // correction changes a play, ESPN sometimes updates the spot but not the yards (game book: "to PHI 46 for 1 yard",
+  // ESPN: "to PHI 46 for 2 yards"), so on a plain run or catch the spot wins.
+  // ESPN can also keep a stale starting spot for such a play; then the previous play's end spot (in the same drive)
+  // is where this one really started ("to PHI 47" then "to PHI 46 for 2 yards" = 1 yard, as in the game book).
+  function spotCheck(play, t, from, yards) {
+    if (/\bFUMBLES\b|\bLateral\b|NULLIFIED|REVERSED|\bPENALTY\b/i.test(t)) return yards;
+    const m = /\bto ([A-Z]{2,3} -?\d+|50) for (?:-?\d+ yards?|no gain)/.exec(t.slice(from));
+    if (!m) return yards;
+    let spot = yardsToSpot(play, `enforced at ${m[1]}`);
+    const prevEnd = play._prevEnd;
+    const start = play.start?.yardsToEndzone;
+    if (spot != null && typeof prevEnd === 'number' && typeof start === 'number' && prevEnd !== start) {
+      spot += prevEnd - start;   // measure from where the previous play actually ended
+    }
+    return spot == null ? yards : spot;
+  }
+
+  // A run or catch that ends in a fumble: official NFL stats credit the ball carrier with the smaller of the yards in
+  // the text and the yards to where the ball was recovered (or went out of bounds). A ball recovered behind him cuts
+  // his yards ("for 3 yards … recovered by TB at CAR 2" = 2); a loose ball that goes forward adds nothing ("for 10
+  // yards … RECOVERED by LA at LA 45" = 10). Measured from where the text says the play ended, not ESPN's starting
+  // spot, which can be stale. Checked against ESPN box scores for weeks 12-13 (one exception: a runner who lost the
+  // ball a yard before being tackled, which the text doesn't record).
+  function fumbleSpot(play, t, yards) {
+    if (!/\bFUMBLES\b/.test(t) || /\(Aborted\)|\bAborted\b/.test(t)) return yards;
+    const i = t.search(/\bFUMBLES\b/);
+    const after = t.slice(i);
+    const rec = /(?:recovered by [A-Z]{2,3}-[^ ]+(?: [A-Z][\w.'-]+)* at|and recovers at|out of bounds at) ([A-Z]{2,3} -?\d+|50)\b/i.exec(after);
+    const endSpot = [...t.slice(0, i).matchAll(/\bto ([A-Z]{2,3} -?\d+|50)\b/g)].pop();
+    if (!rec || !endSpot) return yards;
+    const a = yardsToSpot(play, `enforced at ${endSpot[1]}`), b = yardsToSpot(play, `enforced at ${rec[1]}`);
+    if (a == null || b == null) return yards;
+    return Math.min(yards, yards + (b - a));
+  }
+
   function offenseFoulCap(play, t, offense, yards) {
     if (!offense) return yards;
     const pen = /PENALTY on ([A-Z]{2,3})-[^,]*,[^,]*,\s*\d+ yards?, enforced at ([A-Z]{2,3} \d+|50)/.exec(t);
@@ -157,6 +195,18 @@
     return start.yardsToEndzone - spotToEndzone;
   }
 
+  // Records on each snap where the previous snap of the same drive ended (skipping kicks, timeouts and penalties,
+  // whose spots don't carry over), so spotCheck can tell when ESPN's own starting spot is stale.
+  function markPreviousEnds(drive) {
+    let prev = null;
+    for (const p of drive.plays || []) {
+      const type = p.type?.text || '';
+      if (/Kickoff|Punt|Timeout|Two-minute|End Period|End of|Penalty/i.test(type) || /\bPENALTY\b|No Play/i.test(p.text || '')) { prev = null; continue; }
+      p._prevEnd = prev && prev.end?.team?.id === p.start?.team?.id ? prev.end?.yardsToEndzone : undefined;
+      prev = p;
+    }
+  }
+
   // Aggregates a drive's plays into per-player totals, in order of first appearance.
   function driveStats(drive) {
     const players = new Map();
@@ -167,6 +217,7 @@
       return players.get(name);
     };
     const offense = drive.team?.abbreviation;
+    markPreviousEnds(drive);
     for (const play of drive.plays || []) {
       const parsed = parsePlay(play, offense);
       if (!parsed) continue;
@@ -197,7 +248,7 @@
     return (a.firstName || a.displayName || '?')[0].toLowerCase() + '|' + lastKey(a.lastName || '');
   }
 
-  const api = { parsePlay, driveStats, cleanText, nameKey, athleteKey };
+  const api = { parsePlay, driveStats, markPreviousEnds, cleanText, nameKey, athleteKey };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.NFLParse = api;
 })(typeof window !== 'undefined' ? window : globalThis);

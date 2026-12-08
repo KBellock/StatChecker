@@ -251,6 +251,7 @@ async function loadGame(id, resetFilters) {
     renderDrives();
     renderMarkets();
     renderProps(true);
+    renderDataCheck();
     setStatus(status, state.game.drives.length ? '' : 'No drives yet. The game may not have started.');
   } catch (e) {
     setStatus(status, `Couldn't load this game (${e.message}).`, true);
@@ -346,6 +347,26 @@ function yardLine(ytz) {
   return ytz < 50 ? `opp ${ytz}` : `own ${100 - ytz}`;
 }
 
+// ---------- data check ----------
+// Compares play-by-play totals with the official box score and says which players differ, so drive and quarter
+// numbers that can't be exact are flagged where they're used.
+function renderDataCheck() {
+  const box = $('data-check');
+  if (!box || !state.props?.reconcile) return;
+  const diffs = state.game?.status && /final/i.test(state.game.status) ? state.props.reconcile() : [];
+  const html = !diffs.length ? (state.game?.status && /final/i.test(state.game.status)
+      ? '<p class="data-ok">✓ Play-by-play matches the official box score for every player (passing, rushing, receiving).</p>' : '')
+    : `<div class="data-warn"><strong>Play-by-play doesn't add up to the official box score for ${new Set(diffs.map(d => d.name)).size} player${new Set(diffs.map(d => d.name)).size > 1 ? 's' : ''}.</strong>
+        Drive and quarter numbers for them may be off by the difference; full-game props use the official numbers.
+        <ul>${diffs.map(d => `<li>${esc(d.name)} <span class="dim">${esc(d.team)}</span>: ${esc(d.label)} ${d.pbp} from plays vs <strong>${d.box}</strong> official
+          (${d.box - d.pbp > 0 ? '+' : ''}${d.box - d.pbp})</li>`).join('')}</ul>
+        <span class="dim">Usually an official stat correction not reflected in the play text, or a play missing from ESPN's play-by-play.
+        ${state.gameBook?.pdf ? `The ${gameBookLink(state.gameBook, true)} has the official play-by-play.` : ''}</span></div>`;
+  box.innerHTML = html;
+  const pbox = $('props-data-check');
+  if (pbox) pbox.innerHTML = html;
+}
+
 // ---------- player props ----------
 function renderProps(first) {
   const el = $('props');
@@ -412,7 +433,7 @@ function renderProps(first) {
   const punt = game ? pr.punting.filter(keep).map(k => `<tr>${who(k)}<td>${k.no}</td><td><strong>${k.yds}</strong></td><td>${v(k.avg)}</td><td>${k.long}</td><td>${v(k.in20)}</td></tr>`) : [];
   const def = game ? pr.defense.filter(keep).map(k => `<tr>${who(k)}<td><strong>${k.tot}</strong></td><td>${k.solo}</td><td>${k.ast}</td><td>${k.sacks}</td><td>${k.tfl}</td><td>${k.int}</td><td>${k.pd}</td></tr>`) : [];
 
-  $('props-body').innerHTML = `
+  $('props-body').innerHTML = `<div id="props-data-check"></div>
     ${game ? '' : `<p class="dim">${esc(per.label)} numbers are added up from the play-by-play.</p>`}
     ${table('Passing', ['Player', 'Cmp/Att', 'Yds', 'TD', 'INT', 'Long cmp', '1st cmp yds', ...peakHead], pass)}
     ${table('Rushing', ['Player', 'Att', 'Yds', 'TD', 'Long', '1st rush yds', ...peakHead], rush,
@@ -438,6 +459,7 @@ function renderProps(first) {
       <tbody>${def.join('')}</tbody></table></div>` : ''}
     ${game ? '' : '<p class="dim small">Kicking, punting and defense are shown for the full game only.</p>'}`;
   $('gb-check')?.addEventListener('click', runGameBookCheck);
+  if ($('props-data-check') && $('data-check')) $('props-data-check').innerHTML = $('data-check').innerHTML;
   renderGameBookCheck();
 }
 

@@ -13,7 +13,7 @@
     { key: 'OT', label: 'Overtime', from: 5, to: 99 },
   ];
   const qLabel = n => (n <= 4 ? `Q${n}` : (n === 5 ? 'OT' : `${n - 4}OT`));
-  const num = v => (v == null || v === '' || v === '--' ? 0 : Number(String(v).split(/[/-]/)[0]));
+  const num = v => { const m = String(v ?? '').match(/^\s*([-+]?\d+(?:\.\d+)?)/); return m ? Number(m[1]) : 0; };
 
   function compute(data, opts = {}) {
     const P = opts.parser;
@@ -37,7 +37,14 @@
       }
     }
     const nameFor = (abbr, short) => {
-      const key = `${abbr}|${P.nameKey(short)}`;
+      let key = `${abbr}|${P.nameKey(short)}`;
+      if (!box[key]) {
+        // Nicknames: plays say "Z.Knight", box says "Bam Knight". Fall back to the
+        // only player on that team with the same last name, if there is exactly one.
+        const last = key.slice(key.lastIndexOf('|'));
+        const same = Object.keys(box).filter(k => k.startsWith(abbr + '|') && k.endsWith(last));
+        if (same.length === 1) key = same[0];
+      }
       return { key, name: (!dupes.has(key) && box[key]?.name) || short };
     };
 
@@ -46,6 +53,7 @@
     if (data.drives?.current && !drives.some(d => d.id === data.drives.current.id)) drives.push(data.drives.current);
     const entries = [];
     for (const d of drives) {
+      P.markPreviousEnds?.(d);   // lets the NFL parser catch stale yardage (see nfl-parse.js)
       const abbr = d.team?.abbreviation;
       for (const p of d.plays || []) {
         for (const r of [].concat(P.parsePlay(p, abbr) || [])) {
@@ -185,7 +193,34 @@
     defense.sort((a, b) => b.tot - a.tot || b.sacks - a.sacks);
 
     const periods = PERIODS.filter(p => p.key !== 'OT' || nPeriods > 4).map(p => ({ key: p.key, label: p.label }));
-    return { periods, stats, leaders, tds, tdCounts: Object.values(tdCounts).sort((a, b) => b.n - a.n), kicking, punting, defense, league, teams };
+    // Play-by-play totals vs the official box score, per player. Differences come from plays missing in ESPN's
+    // play-by-play or official corrections not reflected in the play text; drive and quarter numbers for these
+    // players may be off by the difference.
+    function reconcile() {
+      const pbp = aggregate('GAME');
+      const diffs = [];
+      const cmp = (name, team, label, mine, official) => { if (mine !== official) diffs.push({ name, team, label, pbp: mine, box: official }); };
+      for (const b of Object.values(box)) {
+        if (/^team$/i.test(b.name.trim())) continue;   // college "Team" lines (kneels, team rushes) aren't players
+        const p = pbp[b.key], c = b.cats;
+        if (c.rushing) {
+          cmp(b.name, b.team, 'rushing yards', p?.rush.yds ?? 0, num(c.rushing.YDS));
+          cmp(b.name, b.team, 'rushing attempts', p?.rush.att ?? 0, num(c.rushing.CAR));
+        }
+        if (c.receiving) {
+          cmp(b.name, b.team, 'receiving yards', p?.rec.yds ?? 0, num(c.receiving.YDS));
+          cmp(b.name, b.team, 'receptions', p?.rec.rec ?? 0, num(c.receiving.REC));
+        }
+        if (c.passing) {
+          const [cm, at] = String(c.passing['C/ATT'] || '0/0').split('/').map(Number);
+          cmp(b.name, b.team, 'passing yards', p?.pass.yds ?? 0, num(c.passing.YDS));
+          cmp(b.name, b.team, 'completions', p?.pass.cmp ?? 0, cm);
+          cmp(b.name, b.team, 'pass attempts', p?.pass.att ?? 0, at);
+        }
+      }
+      return diffs;
+    }
+    return { reconcile, periods, stats, leaders, tds, tdCounts: Object.values(tdCounts).sort((a, b) => b.n - a.n), kicking, punting, defense, league, teams };
   }
 
   const api = { compute };

@@ -172,7 +172,9 @@
         const isFT = FT.test(type) || FT.test(text), three = Number(p.pointsAttempted) === 3 || Number(p.scoreValue) === 3;
         if (isFT) { add(ids[0], n, 'fta'); if (p.scoringPlay) { add(ids[0], n, 'ftm'); add(ids[0], n, 'pts', 1); } }
         else {
-          add(ids[0], n, 'fga'); if (three) add(ids[0], n, 'tpa');
+          // A missed end-of-quarter heave isn't a field goal attempt in the official box score (ESPN's play-by-play lists it).
+          const missedHeave = /heave/i.test(type + ' ' + text) && !p.scoringPlay;
+          if (!missedHeave) { add(ids[0], n, 'fga'); if (three) add(ids[0], n, 'tpa'); }
           if (p.scoringPlay) {
             const v = Number(p.scoreValue) || 2;
             add(ids[0], n, 'fgm'); add(ids[0], n, 'pts', v); if (v === 3) add(ids[0], n, 'fg3');

@@ -23,6 +23,14 @@ The answer shows 2-POINTER / 3-POINTER, the player, the quarter and clock, the p
 The table below lists every made field goal in order. Links can be shared: the URL keeps the game and the number,
 e.g. `.../#game=401937096&fg=12`.
 
+### Lightning markets
+
+Under the field goal checker, type a lightning market like `Q3 02:00-01:01 3 Point Fg Scored`, `Q3 02:00-01:01 both teams to
+score`, `Q4 5:00-4:01 MIA to score` or `H2 2:00-1:01 points scored` (college halves), or pick a quarter for a minute-by-minute
+table: 3-pointer scored (either team) and both teams to score, with each team's points and the plays. A window runs from its
+first time down to the second before the next window (02:00-01:01 includes 1:01; a play at 1:00 is in the next minute), and
+the last minute is 01:00-00:00. Free throws count as scoring for "both teams to score".
+
 ### Market results and player props
 
 Below the field goal table, `nba-markets.js` settles NBA markets using the sportsbook's basketball house rules:

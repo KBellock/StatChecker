@@ -278,6 +278,13 @@ async function loadPlayByPlay(gameId, firstLoad = false) {
         scoreHome: p.homeScore,
       }));
 
+    // Every scoring play (field goals and free throws) for lightning markets, with the clock in seconds.
+    state.scoring = plays.filter(p => p.scoringPlay && Number(p.scoreValue) > 0).map(p => ({
+      period: p.period?.number, clock: p.clock?.displayValue, sec: clockSecs(p.clock?.displayValue),
+      team: tricodeById[p.team?.id] || '', points: Number(p.scoreValue), three: Number(p.scoreValue) === 3 && !/free ?throw/i.test(`${p.type?.text || ''} ${p.text || ''}`),
+      ft: /free ?throw/i.test(`${p.type?.text || ''} ${p.text || ''}`), desc: p.text || '',
+    }));
+
     // running counts: game-wide and per team
     const perTeam = {};
     state.made.forEach((fg, i) => {
@@ -298,6 +305,7 @@ async function loadPlayByPlay(gameId, firstLoad = false) {
       state.mk = null;
     }
     renderMarkets(firstLoad);
+    renderLightning(firstLoad);
   } catch (e) {
     state.made = [];
     renderTable();
@@ -542,3 +550,119 @@ route();
 function statKey(items) {
   return `<ul class="stat-key">${items.map(([k, v]) => `<li><strong>${esc(k)}</strong> – ${esc(v)}</li>`).join('')}</ul>`;
 }
+
+// ---------- lightning markets (scoring within a stretch of the game clock) ----------
+// "Q3 02:00-01:01" is the stretch from 2:00 down to 1:01 on the clock (a play at 1:00 belongs to the next minute).
+function clockSecs(v) {
+  const m = /^(\d+):(\d+(?:\.\d+)?)$/.exec(String(v || '').trim());
+  if (m) return Number(m[1]) * 60 + Number(m[2]);
+  const s = parseFloat(v);
+  return Number.isFinite(s) ? s : null;
+}
+const periodLabel = n => (n > HOOPS.regPeriods ? `OT${n - HOOPS.regPeriods > 1 ? n - HOOPS.regPeriods : ''}` : HOOPS.regPeriods === 2 ? `H${n}` : `Q${n}`);
+const periodMins = n => (n > HOOPS.regPeriods ? 5 : HOOPS.periodMinutes);
+const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+// Plays in [end, start] on the clock: from the start of the window down to the last second before the next window.
+function inWindow(period, startSec, endSec) {
+  return (state.scoring || []).filter(p => p.period === period && p.sec != null && p.sec <= startSec && p.sec > endSec - 1);
+}
+function lightningResult(period, startSec, endSec, market) {
+  const ps = inWindow(period, startSec, endSec);
+  const a = state.game.away.tricode, h = state.game.home.tricode;
+  const pts = t => ps.filter(p => p.team === t).reduce((n, p) => n + p.points, 0);
+  if (market.kind === 'three') {
+    const threes = ps.filter(p => p.three);
+    return { yes: threes.length > 0, plays: threes, note: threes.length ? '' : 'None made in this stretch.' };
+  }
+  if (market.kind === 'btts') {
+    return { yes: pts(a) > 0 && pts(h) > 0, plays: ps, note: `${a} ${pts(a)} pts, ${h} ${pts(h)} pts (free throws count as scoring).` };
+  }
+  if (market.kind === 'team') {
+    const mine = ps.filter(p => p.team === market.team);
+    return { yes: mine.length > 0, plays: mine, note: `${market.team} ${pts(market.team)} pts.` };
+  }
+  return { yes: ps.length > 0, plays: ps, note: `${a} ${pts(a)} pts, ${h} ${pts(h)} pts.` };
+}
+// "Q3 02:00-01:01 3 Point Fg Scored", "Q3 2:00-1:01 both teams to score", "OT 4:00-3:01 MIA to score"
+function parseLightning(text) {
+  const t = String(text || '').trim();
+  const pm = /\b(?:Q([1-4])|([1-4])(?:st|nd|rd|th)?\s*(?:Q|quarter)|H([12])|([12])(?:st|nd)?\s*(?:H|half)|OT\s*(\d)?)\b/i.exec(t);
+  const cm = /(\d{1,2}:\d{2})\s*[-–to]+\s*(\d{1,2}:\d{2})/i.exec(t);
+  if (!pm || !cm) return { error: 'Write it like "Q3 02:00-01:01 3 Point Fg Scored" or "Q3 02:00-01:01 both teams to score".' };
+  let period;
+  if (pm[1] || pm[2]) period = Number(pm[1] || pm[2]);
+  else if (pm[3] || pm[4]) period = Number(pm[3] || pm[4]);
+  else period = HOOPS.regPeriods + Number(pm[5] || 1);
+  let startSec = clockSecs(cm[1]), endSec = clockSecs(cm[2]);
+  if (startSec < endSec) [startSec, endSec] = [endSec, startSec];
+  const rest = t.slice(cm.index + cm[0].length).toLowerCase();
+  const teams = [state.game.away.tricode, state.game.home.tricode];
+  const team = teams.find(x => new RegExp(`\\b${x}\\b`, 'i').test(rest));
+  let market;
+  if (/\b3\s*-?\s*(pt|point|pointer|pts)|three/.test(rest)) market = { kind: 'three', label: '3-point field goal scored (either team)' };
+  else if (/both teams/.test(rest)) market = { kind: 'btts', label: 'Both teams to score' };
+  else if (team) market = { kind: 'team', team, label: `${team} to score` };
+  else if (/score|point|basket/.test(rest)) market = { kind: 'any', label: 'Points scored (either team)' };
+  else return { error: 'Market not recognised. Supported: "3 Point Fg Scored", "both teams to score", "<team> to score", "points scored".' };
+  return { period, startSec, endSec, market };
+}
+function renderLightning(first) {
+  const el = $('lightning');
+  if (!el || !state.game) return;
+  const maxPeriod = Math.max(HOOPS.regPeriods, ...(state.scoring || []).map(p => p.period || 0));
+  if (first || !$('lt-form')) {
+    el.innerHTML = `
+      <h2>Lightning markets</h2>
+      <form id="lt-form" class="race-form">
+        <input id="lt-input" type="text" placeholder="e.g. Q3 02:00-01:01 3 Point Fg Scored" autocomplete="off" style="min-width:340px">
+        <button type="submit">Check</button>
+      </form>
+      <div id="lt-result"></div>
+      <div class="toolbar"><label class="inline">Minute by minute <select id="lt-period"></select></label></div>
+      <div id="lt-table"></div>
+      <p class="dim small">Each window runs from its first time down to the last second before the next window (02:00-01:01 includes 1:01, a play at
+        1:00 is in the next minute). "Both teams to score" counts any points, free throws included. Times are ESPN's play-by-play clock.</p>`;
+    $('lt-form').addEventListener('submit', e => { e.preventDefault(); showLightning(); });
+    $('lt-period').addEventListener('change', renderLightningTable);
+  }
+  const sel = $('lt-period');
+  const keep = sel.value;
+  sel.innerHTML = Array.from({ length: maxPeriod }, (_, i) => `<option value="${i + 1}">${periodLabel(i + 1)}</option>`).join('');
+  if (keep) sel.value = keep;
+  renderLightningTable();
+  if ($('lt-input').value) showLightning();
+}
+function playList(ps) {
+  return ps.length ? `<ul class="small">${ps.map(p => `<li>${esc(periodLabel(p.period))} ${esc(p.clock)} · <strong>${esc(p.team)}</strong> ${p.three ? '3PT' : p.ft ? 'FT' : '2PT'} · ${esc(p.desc)}</li>`).join('')}</ul>` : '';
+}
+function showLightning() {
+  const q = parseLightning($('lt-input').value);
+  const out = $('lt-result');
+  if (q.error) { out.innerHTML = `<p class="status error">${esc(q.error)}</p>`; return; }
+  const r = lightningResult(q.period, q.startSec, q.endSec, q.market);
+  const played = (state.scoring || []).some(p => p.period > q.period || (p.period === q.period && p.sec != null && p.sec <= q.endSec - 1))
+    || state.game.state === 'post';
+  out.innerHTML = `<p class="result-line"><strong>${esc(periodLabel(q.period))} ${mmss(q.startSec)}-${mmss(q.endSec)} · ${esc(q.market.label)}:</strong>
+    <span class="${r.yes ? 'yes' : ''}"><strong>${r.yes ? 'Yes' : played ? 'No' : 'No (so far)'}</strong></span> <span class="dim">${esc(r.note)}</span></p>${playList(r.plays)}`;
+}
+function renderLightningTable() {
+  const period = Number($('lt-period').value) || 1;
+  const mins = periodMins(period);
+  // 12:00-11:01, 11:00-10:01, … 02:00-01:01, then 01:00-00:00 (down to the buzzer).
+  const rows = [];
+  for (let m = mins; m >= 1; m--) {
+    const start = m * 60, end = m === 1 ? 0 : (m - 1) * 60 + 1;
+    rows.push({ label: `${mmss(start)}-${mmss(end)}`, s: start, e: end });
+  }
+  const yn = b => (b ? '<strong class="yes">Yes</strong>' : '<span class="dim">No</span>');
+  $('lt-table').innerHTML = `<div class="table-wrap-x"><table class="mkt-table num props"><thead><tr><th>${esc(periodLabel(period))} minute</th>
+    <th>3-pointer scored</th><th>Both teams to score</th><th>${esc(state.game.away.tricode)} pts</th><th>${esc(state.game.home.tricode)} pts</th><th>Plays</th></tr></thead><tbody>
+    ${rows.map(r => {
+      const ps = inWindow(period, r.s, r.e);
+      const a = ps.filter(p => p.team === state.game.away.tricode).reduce((n, p) => n + p.points, 0);
+      const h = ps.filter(p => p.team === state.game.home.tricode).reduce((n, p) => n + p.points, 0);
+      return `<tr><th>${r.label}</th><td>${yn(ps.some(p => p.three))}</td><td>${yn(a > 0 && h > 0)}</td><td>${a}</td><td>${h}</td>
+        <td class="dim wrap">${ps.map(p => `${esc(p.clock)} ${esc(p.team)} ${p.three ? '3PT' : p.ft ? 'FT' : '2PT'}`).join(', ')}</td></tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+

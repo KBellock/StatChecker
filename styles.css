@@ -281,3 +281,5 @@ html { scroll-padding-top: 80px; }
 .recap-inj li { margin: 3px 0; }
 @media (prefers-color-scheme: dark) { .recap-inj { border-left-color: var(--accent); } }
 .mkt-table td.wrap { white-space: normal; min-width: 320px; }
+.yes { color: #1a7f37; } @media (prefers-color-scheme: dark) { .yes { color: #4ac26b; } }
+.result-line { margin: 8px 0; }

@@ -274,9 +274,11 @@ function renderProps(first) {
         <option value="home">${esc(m.home.name)}</option><option value="away">${esc(m.away.name)}</option></select></label></div>
       <p class="hint"><strong>Team</strong> shows one team's players. The table is sorted by goals, then shots on target. Below it: in-game injuries,
         goalscorers in order (for first/last/anytime and Xth goalscorer) and cards in order (for first/next player carded).</p>
+      <div id="whoscored"></div>
       <div id="props-body"></div>`;
     $('props-team').addEventListener('change', () => renderProps(false));
   }
+  renderWhoScored();
   const team = $('props-team').value;
   const keep = p => !team || p.side === team;
   const yes = b => (b ? '<strong>Yes</strong>' : '<span class="dim">No</span>');
@@ -356,6 +358,43 @@ function injuriesHtml(team) {
     ${window.RecapInjuries ? window.RecapInjuries.box(recap, 'ESPN match report') : ''}
     <p class="dim small">Fair Play covers a starter who is injured or substituted in the 1st half; any 1st half substitution of a starter is already
       marked Void* in the table above. "Treated for an injury" is a stoppage for treatment: the player may have carried on.</p>`;
+}
+
+// ---------- WhoScored lookup ----------
+// WhoScored (player stats from Opta) can't be read by this page, and its match numbers aren't in ESPN's data, so: a search link
+// for the match, and a box to save the match's WhoScored link (kept in this browser) so the stats page opens in one click.
+const wsKey = () => `whoscored:${state.game.id}`;
+// Any WhoScored match link (preview, live, show, livestatistics…) -> the match's player statistics page.
+function whoScoredStatsUrl(link) {
+  const m = /whoscored\.com\/(?:[A-Za-z-]+\/)?matches\/(\d+)(?:\/[a-z]+)?(?:\/([^?#\s]+))?/i.exec(link || '');
+  return m ? `https://www.whoscored.com/matches/${m[1]}/livestatistics${m[2] ? `/${m[2]}` : ''}` : null;
+}
+function renderWhoScored() {
+  const el = $('whoscored');
+  if (!el || !state.mk) return;
+  const saved = localStorage.getItem(wsKey());
+  const search = `https://www.whoscored.com/search/?t=${encodeURIComponent(state.mk.home.name)}`;
+  el.innerHTML = `<div class="recap-inj"><strong>Player stats on WhoScored</strong>
+    <div class="race-form">
+      ${saved ? `<a class="btn-link" href="${esc(saved)}" target="_blank" rel="noopener">Open this match's player stats on WhoScored ↗</a>`
+        : `<a class="btn-link" href="${esc(search)}" target="_blank" rel="noopener">Find this match on WhoScored ↗</a>`}
+    </div>
+    <form id="ws-form" class="race-form"><input id="ws-link" type="url" placeholder="Paste the WhoScored match link here" autocomplete="off" style="min-width:420px"
+      value="${esc(saved || '')}"> <button type="submit" class="secondary">${saved ? 'Update link' : 'Save link'}</button>
+      ${saved ? '<button type="button" id="ws-clear" class="secondary">Remove</button>' : ''} <span id="ws-status" class="dim"></span></form>
+    <p class="hint">WhoScored has detailed player stats (shots, shots on target, key passes, tackles, fouls, offsides, ratings) from Opta. This page
+      can't read WhoScored directly, so: <strong>1)</strong> click "Find this match on WhoScored" (it searches for ${esc(state.mk.home.name)}) and open
+      the match there; <strong>2)</strong> copy the address from your browser and paste it in the box; <strong>3)</strong> press Save link. From then on
+      the button opens the match's player statistics directly (saved in this browser). WhoScored isn't necessarily the sportsbook's official data
+      provider, so use it as a check alongside the official data.</p></div>`;
+  $('ws-form').addEventListener('submit', e => {
+    e.preventDefault();
+    const url = whoScoredStatsUrl($('ws-link').value);
+    if (!url) { $('ws-status').textContent = 'That isn\'t a WhoScored match link (it should look like https://www.whoscored.com/matches/2029112/…).'; return; }
+    localStorage.setItem(wsKey(), url);
+    renderWhoScored();
+  });
+  $('ws-clear')?.addEventListener('click', () => { localStorage.removeItem(wsKey()); renderWhoScored(); });
 }
 
 function statKey(items) {

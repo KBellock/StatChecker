@@ -294,3 +294,7 @@ details.howto h4 { margin: 12px 0 4px; font-size: .95rem; }
 details.howto p { margin: 6px 0; }
 .hint { font-size: .82rem; color: var(--muted); margin: 2px 0 12px; max-width: 980px; }
 .hint strong { color: var(--text); }
+/* A link that looks like a button (e.g. "Open on WhoScored") */
+a.btn-link { display: inline-block; padding: 8px 14px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none;
+  transition: transform .15s, filter .15s; }
+a.btn-link:hover { transform: translateY(-1px); filter: brightness(1.08); }

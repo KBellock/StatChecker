@@ -5,6 +5,16 @@ const $ = id => document.getElementById(id);
 const state = { date: null, dates: [], games: [], feed: null, mk: null };
 const DASH = '<span class="dim">—</span>';
 
+// Team logo with a dark-mode version; if the dark one fails, retry the regular one; if that fails, hide it.
+const LOGO_FALLBACK = "if(this.previousElementSibling){this.previousElementSibling.remove();this.src=this.src}else{this.parentNode.remove()}";
+function logoImg(url, dark, cls = 'logo') {
+  if (!url) return '';
+  return `<picture class="${cls}-pic">${dark ? `<source media="(prefers-color-scheme: dark)" srcset="${esc(dark)}">` : ''}` +
+    `<img class="${cls}" src="${esc(url)}" alt="" loading="lazy" onerror="${LOGO_FALLBACK}"></picture>`;
+}
+// MLB's official team logos, with versions made for dark backgrounds.
+const mlbLogo = (id, cls) => (id ? logoImg(`https://www.mlbstatic.com/team-logos/${id}.svg`, `https://www.mlbstatic.com/team-logos/team-cap-on-dark/${id}.svg`, cls) : '');
+
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -42,7 +52,7 @@ async function loadDay(date) {
     const d = await getJson(`${API}/v1/schedule?sportId=1&date=${date}&hydrate=linescore`);
     state.games = (d.dates?.[0]?.games || []).map(g => ({
       pk: g.gamePk, state: g.status.abstractGameState, status: g.status.detailedState, time: g.gameDate, dh: g.doubleHeader !== 'N' ? g.gameNumber : 0,
-      inning: g.linescore?.currentInning, away: { name: g.teams.away.team.name, score: g.teams.away.score }, home: { name: g.teams.home.team.name, score: g.teams.home.score },
+      inning: g.linescore?.currentInning, away: { id: g.teams.away.team.id, name: g.teams.away.team.name, score: g.teams.away.score }, home: { id: g.teams.home.team.id, name: g.teams.home.team.name, score: g.teams.home.score },
     }));
     setStatus($('games-status'), state.games.length ? '' : `No MLB games on ${prettyDate(date)}.`);
     renderGames();
@@ -55,8 +65,8 @@ function renderGames() {
   const list = state.games.filter(g => !q || [g.away.name, g.home.name].some(n => n.toLowerCase().includes(q)));
   $('games-list').innerHTML = `<div class="date-group"><h2>${esc(prettyDate(state.date))}</h2><div class="game-grid">${list.map(g => `
     <button class="game-card" data-pk="${g.pk}">
-      <div class="row"><span class="team">${esc(g.away.name)}</span><span>${g.state !== 'Preview' ? esc(g.away.score ?? '') : ''}</span></div>
-      <div class="row"><span class="team">@ ${esc(g.home.name)}</span><span>${g.state !== 'Preview' ? esc(g.home.score ?? '') : ''}</span></div>
+      <div class="row"><span class="team">${mlbLogo(g.away.id)}${esc(g.away.name)}</span><span>${g.state !== 'Preview' ? esc(g.away.score ?? '') : ''}</span></div>
+      <div class="row"><span class="team">${mlbLogo(g.home.id)}@ ${esc(g.home.name)}</span><span>${g.state !== 'Preview' ? esc(g.home.score ?? '') : ''}</span></div>
       <div class="meta">${esc(g.status)}${g.state === 'Final' && g.inning && g.inning !== 9 ? ` (${g.inning})` : ''}${g.dh ? ` · Game ${g.dh}` : ''}</div>
     </button>`).join('')}</div></div>` + (!list.length && state.games.length ? '<p class="status">No games match that filter.</p>' : '');
 }
@@ -99,7 +109,7 @@ function renderHeader() {
   const f = state.feed, gd = f.gameData, m = state.mk;
   const date = gd.datetime?.officialDate || '';
   $('game-header').innerHTML = `
-    <div class="title">${esc(gd.teams.away.name)} @ ${esc(gd.teams.home.name)} &nbsp; ${m.final.a} – ${m.final.h}</div>
+    <div class="title">${mlbLogo(gd.teams.away.id, 'logo-lg')}${esc(gd.teams.away.name)} @ ${mlbLogo(gd.teams.home.id, 'logo-lg')}${esc(gd.teams.home.name)} &nbsp; ${m.final.a} – ${m.final.h}</div>
     <div class="meta">${date ? esc(prettyDate(date)) + ' · ' : ''}${esc(gd.status.detailedState)}${m.played !== 9 && gd.status.abstractGameState === 'Final' ? ` (${m.played} innings)` : ''}
       ${gd.venue?.name ? ` · ${esc(gd.venue.name)}` : ''}
       · <a href="https://www.mlb.com/gameday/${esc(gd.game.pk)}" target="_blank" rel="noopener">MLB.com Gameday</a>
@@ -109,7 +119,7 @@ function renderLinescore() {
   const m = state.mk;
   const n = Math.max(m.innings.length, m.sched);
   const cell = v => (v == null ? '<span class="dim">x</span>' : v);
-  const row = (t, side) => `<tr><th>${esc(t.abbr)}</th>${Array.from({ length: n }, (_, i) => `<td>${cell(m.innings[i]?.[side])}</td>`).join('')}
+  const row = (t, side) => `<tr><th class="team-cell">${mlbLogo(t.id)}${esc(t.abbr)}</th>${Array.from({ length: n }, (_, i) => `<td>${cell(m.innings[i]?.[side])}</td>`).join('')}
     <td><strong>${side === 'a' ? m.final.a : m.final.h}</strong></td><td>${side === 'a' ? m.hitsTotals.a : m.hitsTotals.h}</td><td>${side === 'a' ? m.errors.a : m.errors.h}</td></tr>`;
   $('linescore').innerHTML = `<div class="table-wrap-x"><table class="mkt-table num linescore"><thead><tr><th></th>${Array.from({ length: n }, (_, i) => `<th>${i + 1}</th>`).join('')}<th>R</th><th>H</th><th>E</th></tr></thead>
     <tbody>${row(m.away, 'a')}${row(m.home, 'h')}</tbody></table></div>`;

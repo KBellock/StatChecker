@@ -26,6 +26,16 @@ const $ = id => document.getElementById(id);
 const state = { games: [], game: null, mk: null, gamesLoaded: null };
 const DASH = '<span class="dim">—</span>';
 
+// Team logo with a dark-mode version; if the dark one fails, retry the regular one; if that fails, hide it.
+const LOGO_FALLBACK = "if(this.previousElementSibling){this.previousElementSibling.remove();this.src=this.src}else{this.parentNode.remove()}";
+function logoImg(url, dark, cls = 'logo') {
+  if (!url) return '';
+  return `<picture class="${cls}-pic">${dark ? `<source media="(prefers-color-scheme: dark)" srcset="${esc(dark)}">` : ''}` +
+    `<img class="${cls}" src="${esc(url)}" alt="" loading="lazy" onerror="${LOGO_FALLBACK}"></picture>`;
+}
+// ESPN's NHL logos, with ESPN's dark-background versions.
+const nhlLogo = (url, cls) => logoImg(url, url ? url.replace('/500/', '/500-dark/').replace('/scoreboard/', '/') : '', cls);
+
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -52,7 +62,7 @@ function gameFromEvent(ev) {
   const comp = ev.competitions[0];
   const team = ha => {
     const c = comp.competitors.find(x => x.homeAway === ha);
-    return { tricode: c.team.abbreviation, name: c.team.displayName, score: c.score };
+    return { tricode: c.team.abbreviation, name: c.team.displayName, score: c.score, logo: c.team.logo };
   };
   return { id: ev.id, date: etDateString(new Date(ev.date)), time: ev.date, state: ev.status.type.state, statusText: ev.status.type.shortDetail, away: team('away'), home: team('home') };
 }
@@ -77,8 +87,8 @@ function renderGames() {
   $('games-list').innerHTML = [...byDate].map(([date, gs]) => `
     <div class="date-group"><h2>${esc(prettyDate(date))}</h2><div class="game-grid">${gs.map(g => `
       <button class="game-card" data-id="${esc(g.id)}">
-        <div class="row"><span class="team">${esc(g.away.tricode)}</span><span>${g.state !== 'pre' ? esc(g.away.score) : ''}</span></div>
-        <div class="row"><span class="team">@ ${esc(g.home.tricode)}</span><span>${g.state !== 'pre' ? esc(g.home.score) : ''}</span></div>
+        <div class="row"><span class="team">${nhlLogo(g.away.logo)}${esc(g.away.tricode)}</span><span>${g.state !== 'pre' ? esc(g.away.score) : ''}</span></div>
+        <div class="row"><span class="team">${nhlLogo(g.home.logo)}@ ${esc(g.home.tricode)}</span><span>${g.state !== 'pre' ? esc(g.home.score) : ''}</span></div>
         <div class="meta">${esc(g.statusText)}</div>
       </button>`).join('')}</div></div>`).join('') || (state.games.length ? '<p class="status">No games match that filter.</p>' : '');
 }
@@ -123,10 +133,14 @@ async function loadGame(id, first) {
     setStatus(status, `Couldn't load this game (${e.message}).`, true);
   }
 }
+// Logo from the game data (ESPN's "default" logo), plus the team name.
+function headerLogo(team) { return (team.logos || []).find(l => (l.rel || []).includes('default'))?.href || team.logos?.[0]?.href || ''; }
+const teamTitle = (comp, ha) => { const t = comp.competitors.find(c => c.homeAway === ha).team; return `${nhlLogo(headerLogo(t), 'logo-lg')}${esc(t.displayName)}`; };
 function renderHeader(comp) {
+  state.logos = Object.fromEntries(comp.competitors.map(c => [c.team.abbreviation, headerLogo(c.team)]));
   const g = state.game, m = state.mk;
   $('game-header').innerHTML = `
-    <div class="title">${esc(comp.competitors.find(c => c.homeAway === 'away').team.displayName)} @ ${esc(comp.competitors.find(c => c.homeAway === 'home').team.displayName)}
+    <div class="title">${teamTitle(comp, 'away')} @ ${teamTitle(comp, 'home')}
       &nbsp; ${m.away.score} – ${m.home.score}</div>
     <div class="meta">${g.date ? esc(prettyDate(g.date)) + ' · ' : ''}${esc(g.status)}
       · <a href="https://www.espn.com/nhl/game/_/gameId/${esc(g.id)}" target="_blank" rel="noopener">ESPN game page</a>
@@ -157,7 +171,7 @@ function renderMarkets() {
   let ca = 0, ch = 0;
   const goalRows = m.scorers.map(g => {
     if (g.team === m.away.abbr) ca++; else ch++;
-    return `<tr${g.period > 3 ? ' class="dim"' : ''}><td>${g.n}</td><td><strong>${esc(g.team)}</strong></td><td>${esc(g.when)}</td><td>${esc(g.name)}</td>
+    return `<tr${g.period > 3 ? ' class="dim"' : ''}><td>${g.n}</td><td class="team-cell"><strong>${nhlLogo(state.logos?.[g.team])}${esc(g.team)}</strong></td><td>${esc(g.when)}</td><td>${esc(g.name)}</td>
       <td>${esc(g.strength)}</td><td>${esc(m.away.abbr)} ${ca} – ${esc(m.home.abbr)} ${ch}</td></tr>`;
   }).join('');
   $('markets').innerHTML = `

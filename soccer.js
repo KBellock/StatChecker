@@ -287,10 +287,11 @@ function renderProps(first) {
   const dnp = m.players.filter(keep).filter(p => !p.played);
   const status = p => (p.offFirstHalf ? `<span class="peak-unsure" title="Started and was taken off in the 1st half: props void (except friendlies), unless already decided">Void*</span>`
     : p.starter ? 'Started' : `Sub ${esc(p.on)}`);
+  const wsc = wsCheck();
   const rows = pl.map(p => `<tr><th>${esc(p.name)} <span class="dim">${esc(p.team)}${p.pos ? ` · ${esc(p.pos)}` : ''}</span></th>
     <td>${status(p)}</td><td>${p.off ? esc(p.off) : DASH}</td>
-    <td><strong>${p.goals90}</strong></td><td>${p.assists90}</td><td>${p.box.a ?? 0}</td><td><strong>${p.box.sh ?? 0}</strong></td><td><strong>${p.box.sot ?? 0}</strong></td>
-    <td>${p.box.fc ?? 0}</td><td>${p.box.fa ?? 0}</td><td>${p.box.off ?? 0}</td><td>${p.yc90}</td><td>${p.rc90}</td><td>${p.pos === 'G' ? p.box.sv ?? 0 : DASH}</td></tr>`).join('');
+    <td><strong>${p.goals90}</strong>${wsMark(wsc, p, 'Goals')}</td><td>${p.assists90}</td><td>${p.box.a ?? 0}${wsMark(wsc, p, 'Assists')}</td><td><strong>${p.box.sh ?? 0}</strong>${wsMark(wsc, p, 'Shots')}</td><td><strong>${p.box.sot ?? 0}</strong>${wsMark(wsc, p, 'Shots on target')}</td>
+    <td>${p.box.fc ?? 0}${wsMark(wsc, p, 'Fouls committed')}</td><td>${p.box.fa ?? 0}${wsMark(wsc, p, 'Fouled (fouls won)')}</td><td>${p.box.off ?? 0}${wsMark(wsc, p, 'Offsides')}</td><td>${p.yc90}</td><td>${p.rc90}</td><td>${p.pos === 'G' ? p.box.sv ?? 0 : DASH}</td></tr>`).join('');
   const head = ['Player', 'Status', 'Off', 'Goals', 'Assists (events)', 'Assists (stats)', 'Shots', 'On target', 'Fouls', 'Fouled', 'Offsides', 'Yellow', 'Red', 'Saves'];
 
   const sc = m.scorers.filter(g => !team || g.side === team);
@@ -369,11 +370,55 @@ function whoScoredStatsUrl(link) {
   const m = /whoscored\.com\/(?:[A-Za-z-]+\/)?matches\/(\d+)(?:\/[a-z]+)?(?:\/([^?#\s]+))?/i.exec(link || '');
   return m ? `https://www.whoscored.com/matches/${m[1]}/livestatistics${m[2] ? `/${m[2]}` : ''}` : null;
 }
+// Pasted WhoScored Player Statistics tabs (saved in this browser per match), compared with the stats on this page.
+const wsPasteKey = () => `whoscored-stats:${state.game.id}`;
+const wsPastes = () => { try { return JSON.parse(localStorage.getItem(wsPasteKey()) || '[]'); } catch { return []; } };
+function wsCheck() {
+  const pastes = wsPastes();
+  if (!pastes.length || !window.WhoScoredParse) return null;
+  const W = window.WhoScoredParse;
+  const ws = W.merge(pastes.map(W.parse));
+  if (!ws.ok) return { ws, flags: [], matched: [], compared: [], tabs: [] };
+  return { ws, tabs: W.tabsOf(ws.columns), ...W.compare(ws, state.mk.players, { home: state.mk.home.name, away: state.mk.away.name }) };
+}
+// ⚠ next to a number in the player table when WhoScored disagrees with it.
+function wsMark(check, p, statLabel) {
+  const f = check?.flags.find(x => x.side === p.side && x.player === p.name && x.stat === statLabel);
+  return f ? ` <span class="peak-unsure" title="${esc(f.what)}">⚠</span>` : '';
+}
+
 function renderWhoScored() {
   const el = $('whoscored');
   if (!el || !state.mk) return;
   const saved = localStorage.getItem(wsKey());
   const search = `https://www.whoscored.com/search/?t=${encodeURIComponent(state.mk.home.name)}`;
+  const check = wsCheck();
+  const pastes = wsPastes();
+  let result = '';
+  if (check && !check.ws.ok) result = `<p class="status error">The pasted text couldn't be read as WhoScored player statistics. ${esc(check.ws.errors.join(' '))}</p>`;
+  else if (check) {
+    const T = s => esc(state.mk.T(s)?.short || '');
+    const flagsHtml = check.flags.length
+      ? `<div class="data-warn"><strong>WhoScored differs from this page for ${new Set(check.flags.map(f => f.player || f.team)).size} player${new Set(check.flags.map(f => f.player || f.team)).size === 1 ? '' : 's'}</strong>
+          <ul>${check.flags.map(f => `<li>${f.player ? `<strong>${esc(f.player)}</strong> <span class="dim">${T(f.side)}</span>: ` : ''}${esc(f.what)}</li>`).join('')}</ul>
+          <span class="dim">Differences in shots, fouls or offsides usually come from the two data providers judging plays differently; the
+          sportsbook settles stat props on its official data provider. Numbers that differ are marked ⚠ in the player table.</span></div>`
+      : `<p class="data-ok">✓ WhoScored agrees with this page for all ${check.matched.filter(m => m.espn).length} players: who played, substitution minutes${check.compared.length ? ` and ${esc(check.compared.join(', ').toLowerCase())}` : ''}.</p>`;
+    const cols = check.ws.columns;
+    const missingTabs = ['Summary', 'Offensive', 'Defensive', 'Passing'].filter(t => !check.tabs.includes(t));
+    result = `
+      <p class="dim small">Pasted: ${esc(check.tabs.join(', ') || 'unknown tab')} (${pastes.length} paste${pastes.length === 1 ? '' : 's'}).
+        Compared: who played, substitution minutes${check.compared.length ? `, ${esc(check.compared.join(', ').toLowerCase())}` : ''}.
+        ${missingTabs.length ? `Paste the ${esc(missingTabs.join(', '))} tab${missingTabs.length > 1 ? 's' : ''} too to compare more (fouls committed and fouls won are on
+        Offensive/Defensive).` : ''}</p>
+      ${flagsHtml}
+      ${check.ws.errors.length ? `<p class="status error">${esc(check.ws.errors.join(' '))}</p>` : ''}
+      <details><summary>WhoScored player stats (${check.matched.length} players)</summary>
+        <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr><th>Player</th><th>Position</th>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>
+        ${check.matched.filter(m => m.ws.played).map(m => `<tr><th>${esc(m.ws.name)} <span class="dim">${T(m.side)}</span></th>
+          <td>${esc(m.ws.pos)}${m.ws.subOn != null ? ` on ${m.ws.subOn}′` : ''}${m.ws.subOff != null ? ` off ${m.ws.subOff}′` : ''}</td>
+          ${cols.map(c => `<td>${m.ws.stats[c] ?? DASH}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  }
   el.innerHTML = `<div class="recap-inj"><strong>Player stats on WhoScored</strong>
     <div class="race-form">
       ${saved ? `<a class="btn-link" href="${esc(saved)}" target="_blank" rel="noopener">Open this match's player stats on WhoScored ↗</a>`
@@ -382,11 +427,18 @@ function renderWhoScored() {
     <form id="ws-form" class="race-form"><input id="ws-link" type="url" placeholder="Paste the WhoScored match link here" autocomplete="off" style="min-width:420px"
       value="${esc(saved || '')}"> <button type="submit" class="secondary">${saved ? 'Update link' : 'Save link'}</button>
       ${saved ? '<button type="button" id="ws-clear" class="secondary">Remove</button>' : ''} <span id="ws-status" class="dim"></span></form>
-    <p class="hint">WhoScored has detailed player stats (shots, shots on target, key passes, tackles, fouls, offsides, ratings) from Opta. This page
-      can't read WhoScored directly, so: <strong>1)</strong> click "Find this match on WhoScored" (it searches for ${esc(state.mk.home.name)}) and open
-      the match there; <strong>2)</strong> copy the address from your browser and paste it in the box; <strong>3)</strong> press Save link. From then on
-      the button opens the match's player statistics directly (saved in this browser). WhoScored isn't necessarily the sportsbook's official data
-      provider, so use it as a check alongside the official data.</p></div>`;
+    <p class="hint"><strong>Open the match on WhoScored:</strong> click "Find this match on WhoScored" (it searches for ${esc(state.mk.home.name)}) and open the
+      match; copy the address from your browser into the box and press Save link, so the button opens its player statistics directly next time.</p>
+    <h4>Check this page against WhoScored</h4>
+    <textarea id="ws-paste" rows="4" style="width:100%" placeholder="Paste a WhoScored Player Statistics tab here"></textarea>
+    <div class="race-form"><button type="button" id="ws-read">${pastes.length ? 'Add this tab' : 'Check against WhoScored'}</button>
+      ${pastes.length ? '<button type="button" id="ws-paste-clear" class="secondary">Remove pasted stats</button>' : ''} <span id="ws-paste-status" class="dim"></span></div>
+    <p class="hint"><strong>How:</strong> on WhoScored's <em>Player Statistics</em> page for this match, pick a tab (Summary, Offensive, Defensive or Passing),
+      select the whole page (Ctrl+A / Cmd+A), copy, paste it here and press the button. Repeat for each tab you want checked; each one adds more stats.
+      Every player is compared with this page (who played, substitution minutes, shots, shots on target, fouls, fouls won, offsides, assists, whichever
+      the tab has) and differences are listed and marked ⚠ in the table below. Pasted stats are saved in this browser for this match.
+      WhoScored's numbers come from Opta, which isn't necessarily the sportsbook's official data provider.</p>
+    ${result}</div>`;
   $('ws-form').addEventListener('submit', e => {
     e.preventDefault();
     const url = whoScoredStatsUrl($('ws-link').value);
@@ -395,6 +447,19 @@ function renderWhoScored() {
     renderWhoScored();
   });
   $('ws-clear')?.addEventListener('click', () => { localStorage.removeItem(wsKey()); renderWhoScored(); });
+  $('ws-read').addEventListener('click', () => {
+    const text = $('ws-paste').value;
+    const r = window.WhoScoredParse.parse(text);
+    if (!r.ok) { $('ws-paste-status').textContent = r.errors[0] || "Couldn't read that."; return; }
+    const sides = r.teams.map(t => window.WhoScoredParse.norm(t.name));
+    const mine = [state.mk.home.name, state.mk.away.name].map(window.WhoScoredParse.norm);
+    if (!sides.some(n => mine.some(m => m.includes(n) || n.includes(m) || m.split(' ')[0] === n.split(' ')[0]))) {
+      $('ws-paste-status').textContent = `That page is for ${r.teams.map(t => t.name).join(' v ')}, not this match.`; return;
+    }
+    localStorage.setItem(wsPasteKey(), JSON.stringify([...wsPastes(), text]));
+    renderProps(false);
+  });
+  $('ws-paste-clear')?.addEventListener('click', () => { localStorage.removeItem(wsPasteKey()); renderProps(false); });
 }
 
 function statKey(items) {

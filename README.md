@@ -264,6 +264,13 @@ stoppage) per the soccer house rules; extra time and shootouts are shown separat
 
 Stat props settle on the sportsbook's official data provider, so ESPN's shots/fouls/tackles are a guide for close lines.
 
+**WhoScored check:** in Player props, "Find this match on WhoScored" opens WhoScored's search (save the match's WhoScored link to open
+its player statistics directly next time). Paste a WhoScored Player Statistics tab (Summary, Offensive, Defensive, Passing; select
+all, copy) into "Check this page against WhoScored" (`whoscored-parse.js`): every player is compared with this page (who played,
+substitution minutes, and shots, shots on target, fouls, fouls won, offsides and assists where the tab has them). Differences are
+listed and marked ⚠ in the player table. WhoScored counts minutes played (83) where ESPN gives the minute in progress (84'), so a
+one-minute gap in substitution times isn't flagged. Pasted stats are saved in the browser per match.
+
 ## Tennis
 
 `tennis.html` lists ATP and WTA tournaments from ESPN's tennis scoreboard (`tennis.js`, `tennis-markets.js`) for the last

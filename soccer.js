@@ -370,6 +370,14 @@ function whoScoredStatsUrl(link) {
   const m = /whoscored\.com\/(?:[A-Za-z-]+\/)?matches\/(\d+)(?:\/[a-z]+)?(?:\/([^?#\s]+))?/i.exec(link || '');
   return m ? `https://www.whoscored.com/matches/${m[1]}/livestatistics${m[2] ? `/${m[2]}` : ''}` : null;
 }
+// What WhoScored's column headings mean (shown as a key under the pasted stats).
+const WS_COLUMN_NAMES = {
+  Shots: 'all shots', ShotsOT: 'shots on target', KeyPasses: 'passes that led to a shot', 'PA%': 'pass accuracy (% of passes completed)',
+  AerialsWon: 'aerial duels won', Touches: 'touches of the ball', Rating: "WhoScored's match rating (out of 10)", Dribbles: 'successful dribbles',
+  Fouled: 'times fouled (fouls won)', Offsides: 'caught offside', Disp: 'dispossessed (lost the ball to a tackle)', UnsTouches: 'unsuccessful touches (bad control)',
+  TotalTackles: 'tackles', Interceptions: 'interceptions', Clearances: 'clearances', BlockedShots: "opponents' shots blocked", Fouls: 'fouls committed',
+  Passes: 'passes', Crosses: 'crosses', AccCrosses: 'accurate crosses', LB: 'long balls', AccLB: 'accurate long balls', ThB: 'through balls', AccThB: 'accurate through balls',
+};
 // Pasted WhoScored Player Statistics tabs (saved in this browser per match), compared with the stats on this page.
 const wsPasteKey = () => `whoscored-stats:${state.game.id}`;
 const wsPastes = () => { try { return JSON.parse(localStorage.getItem(wsPasteKey()) || '[]'); } catch { return []; } };
@@ -421,7 +429,8 @@ function renderWhoScored() {
         <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr><th>Player</th><th>Position</th>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>
         ${check.matched.filter(m => m.ws.played).map(m => `<tr><th>${esc(m.ws.name)} <span class="dim">${T(m.side)}</span></th>
           <td>${esc(m.ws.pos)}${m.ws.subOn != null ? ` on ${m.ws.subOn}′` : ''}${m.ws.subOff != null ? ` off ${m.ws.subOff}′` : ''}</td>
-          ${cols.map(c => `<td>${m.ws.stats[c] ?? DASH}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+          ${cols.map(c => `<td>${m.ws.stats[c] == null ? DASH : c === 'Rating' && typeof m.ws.stats[c] === 'number' ? m.ws.stats[c].toFixed(2) : m.ws.stats[c]}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+        ${statKey(Object.entries(WS_COLUMN_NAMES).filter(([k]) => cols.includes(k)))}</details>`;
   }
   el.innerHTML = `<div class="recap-inj"><strong>Player stats on WhoScored</strong>
     <div class="race-form">

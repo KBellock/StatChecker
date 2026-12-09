@@ -405,12 +405,16 @@ function renderWhoScored() {
           sportsbook settles stat props on its official data provider. Numbers that differ are marked ⚠ in the player table.</span></div>`
       : `<p class="data-ok">✓ WhoScored agrees with this page for all ${check.matched.filter(m => m.espn).length} players: who played, substitution minutes${check.compared.length ? ` and ${esc(check.compared.join(', ').toLowerCase())}` : ''}.</p>`;
     const cols = check.ws.columns;
-    const missingTabs = ['Summary', 'Offensive', 'Defensive', 'Passing'].filter(t => !check.tabs.includes(t));
+    // Each team has its own tab buttons on WhoScored, so list the tabs read for each team.
+    const ALL_TABS = ['Summary', 'Offensive', 'Defensive', 'Passing'];
+    const teamTabs = check.ws.teams.map(t => ({ name: t.name, tabs: window.WhoScoredParse.tabsOf([...new Set(t.players.flatMap(p => Object.keys(p.stats)))]) }));
+    const missingTabs = [...new Set(teamTabs.flatMap(t => ALL_TABS.filter(x => !t.tabs.includes(x))))];
     result = `
-      <p class="dim small">Pasted: ${esc(check.tabs.join(', ') || 'unknown tab')} (${pastes.length} paste${pastes.length === 1 ? '' : 's'}).
+      <p class="dim small">Pasted (${pastes.length} paste${pastes.length === 1 ? '' : 's'}): ${teamTabs.map(t => `<strong>${esc(t.name)}</strong> ${esc(t.tabs.join(', ') || 'unknown tab')}`).join(' · ')}.
         Compared: who played, substitution minutes${check.compared.length ? `, ${esc(check.compared.join(', ').toLowerCase())}` : ''}.
-        ${missingTabs.length ? `Paste the ${esc(missingTabs.join(', '))} tab${missingTabs.length > 1 ? 's' : ''} too to compare more (fouls committed and fouls won are on
-        Offensive/Defensive).` : ''}</p>
+        ${missingTabs.length ? `Not pasted yet: ${teamTabs.map(t => [t.name, ALL_TABS.filter(x => !t.tabs.includes(x))]).filter(([, m]) => m.length).map(([n, m]) => `${esc(n)} ${esc(m.join(', '))}`).join(' · ')}.
+        Fouls won and offsides are on the Offensive tab, fouls committed on Defensive. Each team has its own tab buttons on WhoScored, so switch both
+        teams' tabs before copying.` : ''}</p>
       ${flagsHtml}
       ${check.ws.errors.length ? `<p class="status error">${esc(check.ws.errors.join(' '))}</p>` : ''}
       <details><summary>WhoScored player stats (${check.matched.length} players)</summary>
@@ -434,7 +438,8 @@ function renderWhoScored() {
     <div class="race-form"><button type="button" id="ws-read">${pastes.length ? 'Add this tab' : 'Check against WhoScored'}</button>
       ${pastes.length ? '<button type="button" id="ws-paste-clear" class="secondary">Remove pasted stats</button>' : ''} <span id="ws-paste-status" class="dim"></span></div>
     <p class="hint"><strong>How:</strong> on WhoScored's <em>Player Statistics</em> page for this match, pick a tab (Summary, Offensive, Defensive or Passing),
-      select the whole page (Ctrl+A / Cmd+A), copy, paste it here and press the button. Repeat for each tab you want checked; each one adds more stats.
+      select the whole page (Ctrl+A / Cmd+A), copy, paste it here and press the button. Each team has its own tab buttons, so switch both teams to the
+      same tab before copying. Repeat for each tab you want checked; each one adds more stats.
       Every player is compared with this page (who played, substitution minutes, shots, shots on target, fouls, fouls won, offsides, assists, whichever
       the tab has) and differences are listed and marked ⚠ in the table below. Pasted stats are saved in this browser for this match.
       WhoScored's numbers come from Opta, which isn't necessarily the sportsbook's official data provider.</p>

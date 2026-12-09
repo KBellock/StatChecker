@@ -298,3 +298,11 @@ details.howto p { margin: 6px 0; }
 a.btn-link { display: inline-block; padding: 8px 14px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none;
   transition: transform .15s, filter .15s; }
 a.btn-link:hover { transform: translateY(-1px); filter: brightness(1.08); }
+/* Auto-refresh control in the site header */
+.autorefresh { margin-left: auto; display: flex; align-items: center; gap: 8px; color: rgba(255, 255, 255, .85); font-size: .85rem; white-space: nowrap; }
+.autorefresh select { background: rgba(255, 255, 255, .1); color: #fff; border: 1px solid rgba(255, 255, 255, .3); border-radius: 6px; padding: 3px 6px; font: inherit; margin-left: 4px; }
+.autorefresh select option { color: #000; }
+#ar-status { opacity: .8; }
+#ar-status.ar-live::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4ac26b; margin-right: 6px; vertical-align: middle;
+  animation: ar-pulse 2s infinite; }
+@keyframes ar-pulse { 50% { opacity: .35; } }

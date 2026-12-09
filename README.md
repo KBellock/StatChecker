@@ -18,6 +18,13 @@ Every page starts with a **How to use this page** guide (`help.js`): numbered st
 where its data comes from. It's open on someone's first visit and then remembers whether they closed it. Every input on the
 game pages has a short hint underneath saying what to type (with an example) and what the answer means.
 
+## Auto-refresh
+
+`autorefresh.js` adds an **Auto-refresh** control to the header of every page (every 1, 2 or 5 minutes, or off; default 2,
+remembered in the browser). While a game shown on the page is in progress (the open game, or any game in the list), the page
+reloads its data on that schedule without a click. It waits while someone is typing or has a dropdown open, keeps typed values
+and the scroll position, pauses while the browser tab is hidden, and does nothing when nothing is live.
+
 ## NBA Field Goal Checker
 
 Answers "what was the Nth made field goal of this game, and was it a 2 or a 3?"

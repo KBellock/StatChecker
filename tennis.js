@@ -256,3 +256,17 @@ $('back-event').addEventListener('click', () => { const { ev, dates } = state.ev
 window.addEventListener('popstate', route);
 setTour(new URLSearchParams(location.hash.slice(1)).get('tour') === 'wta' ? 'wta' : 'atp');
 route();
+
+// ---------- auto-refresh (autorefresh.js) ----------
+const tennisLive = c => c?.status?.type?.state === 'in';
+window.AutoRefresh?.register({
+  isLive: () => (!$('match-view').hidden ? tennisLive(state.match?.c)
+    : !$('event-view').hidden ? matchesOf(state.event?.ev || {}).some(m => tennisLive(m.c))
+      : (state.events || []).some(ev => matchesOf(ev).some(m => tennisLive(m.c)))),
+  refresh: () => {
+    state.cache = {};   // scoreboards are cached; fetch them again
+    if (!$('match-view').hidden && state.match) return openMatch(state.match.ev.id, state.match.c.id, state.event.dates, false);
+    if (!$('event-view').hidden && state.event) return openEvent(state.event.ev.id, state.event.dates, false);
+    return loadList();
+  },
+});

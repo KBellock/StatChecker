@@ -859,3 +859,11 @@ if (drivesSection) {
 }
 
 route();
+
+// ---------- auto-refresh (autorefresh.js) ----------
+window.AutoRefresh?.register({
+  isLive: () => (!$('game-view').hidden ? state.raw?.header?.competitions?.[0]?.status?.type?.state === 'in'
+    : (state.events || []).some(ev => ev.status?.type?.state === 'in')),
+  refresh: () => (!$('game-view').hidden && state.game ? loadGame(state.game.id, false)
+    : loadWeek(state.current?.seasontype, state.current?.week, state.season)),
+});

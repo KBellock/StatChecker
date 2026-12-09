@@ -729,3 +729,11 @@ function renderLightningTable() {
     }).join('')}</tbody></table></div>`;
 }
 
+// ---------- auto-refresh (autorefresh.js) ----------
+window.AutoRefresh?.register({
+  isLive: () => (!$('game-view').hidden ? state.game?.state === 'in' : (state.games || []).some(g => g.state === 'in')),
+  refresh: async () => {
+    if (!$('game-view').hidden && state.game?.id) { await loadPlayByPlay(state.game.id); if ($('fg-input').value) showResult(); }
+    else await loadGames();
+  },
+});

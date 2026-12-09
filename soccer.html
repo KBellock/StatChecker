@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Soccer – StatChecker</title>
-  <link rel="stylesheet" href="styles.css?v=20261208z">
+  <link rel="stylesheet" href="styles.css?v=20261209e">
 </head>
 <body>
   <header class="site-header">
@@ -43,6 +43,8 @@
         match's WhoScored link into the box once and the button then opens its player statistics directly. To check this page's player stats
         against WhoScored, copy a WhoScored Player Statistics tab (Ctrl+A, Ctrl+C) into the "Check this page against WhoScored" box: differences are
         listed and marked ⚠ in the player table.</li>
+      <li>While a game is in progress, its scores reload automatically every 2 minutes (change or turn this off with <em>Auto-refresh</em> at
+        the top right; it waits while you're typing and keeps what you've entered).</li>
     </ol>
     <p class="dim">Data comes from ESPN. Stat props settle on the sportsbook's official data provider, so treat ESPN's shots, fouls and corners as a guide
       on close lines.</p>
@@ -77,7 +79,8 @@
   <script src="soccer-markets.js?v=20261208n"></script>
   <script src="recap-injuries.js?v=20261208n"></script>
   <script src="whoscored-parse.js?v=20261209a"></script>
-  <script src="soccer.js?v=20261209d"></script>
-  <script src="help.js?v=20261209a"></script>
+  <script src="autorefresh.js?v=20261209e"></script>
+  <script src="soccer.js?v=20261209e"></script>
+  <script src="help.js?v=20261209e"></script>
 </body>
 </html>

@@ -305,3 +305,9 @@ route();
 function statKey(items) {
   return `<ul class="stat-key">${items.map(([k, v]) => `<li><strong>${esc(k)}</strong> – ${esc(v)}</li>`).join('')}</ul>`;
 }
+
+// ---------- auto-refresh (autorefresh.js) ----------
+window.AutoRefresh?.register({
+  isLive: () => (!$('game-view').hidden ? state.game?.state === 'in' : (state.games || []).some(g => g.state === 'in')),
+  refresh: () => (!$('game-view').hidden && state.game ? loadGame(state.game.id, false) : loadGames()),
+});

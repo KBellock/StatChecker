@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MLB – StatChecker</title>
-  <link rel="stylesheet" href="styles.css?v=20261208z">
+  <link rel="stylesheet" href="styles.css?v=20261209e">
 </head>
 <body>
   <header class="site-header">
@@ -36,7 +36,8 @@
       <li><strong>Player props.</strong> Batter and pitcher tables, starting pitchers' 1st inning, player firsts and specials, and Fair Play injury checks.</li>
       <li><strong>Plate appearance lookups.</strong> Pick a batter and which plate appearance (1st, 2nd …) to see its result and the pitches, or pick a
         pitcher and which batter faced.</li>
-      <li>For a game still in progress, press <em>Refresh</em>.</li>
+      <li>While a game is in progress, its scores reload automatically every 2 minutes (change or turn this off with <em>Auto-refresh</em> at
+        the top right; it waits while you're typing and keeps what you've entered). <em>Refresh</em> reloads straight away.</li>
     </ol>
     <p class="dim">Data comes from MLB's official stats feed (statsapi.mlb.com), the same source as the MLB.com box score.</p>
   </details>
@@ -73,7 +74,8 @@
 
   <script src="mlb-markets.js?v=20261208n"></script>
   <script src="recap-injuries.js?v=20261208n"></script>
-  <script src="mlb.js?v=20261208x"></script>
-  <script src="help.js?v=20261208y"></script>
+  <script src="autorefresh.js?v=20261209e"></script>
+  <script src="mlb.js?v=20261209e"></script>
+  <script src="help.js?v=20261209e"></script>
 </body>
 </html>

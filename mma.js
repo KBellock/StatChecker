@@ -187,6 +187,7 @@ function statValue(u, ord, who, stat) {
 }
 
 function renderFight(ev, c) {
+  state.fight = c;
   const espnRaw = window.MMAMarkets.fromEspn(c);
   const saved = localStorage.getItem(pasteKey(c.id));
   const u = saved && window.UFCStatsParse ? window.UFCStatsParse.parse(saved) : null;
@@ -278,3 +279,17 @@ $('back-list').addEventListener('click', () => { history.pushState(null, '', loc
 $('back-event').addEventListener('click', () => { const { ev, d } = state.event || {}; if (ev) openEvent(ev.id, d); else route(); });
 window.addEventListener('popstate', route);
 route();
+
+// ---------- auto-refresh (autorefresh.js) ----------
+const mmaLive = c => c?.status?.type?.state === 'in';
+window.AutoRefresh?.register({
+  isLive: () => (!$('fight-view').hidden ? mmaLive(state.fight)
+    : !$('event-view').hidden ? (state.event?.ev?.competitions || []).some(mmaLive)
+      : (state.events || []).some(ev => (ev.competitions || []).some(mmaLive))),
+  refresh: () => {
+    state.cache = {};   // scoreboards are cached; fetch them again
+    if (!$('fight-view').hidden && state.event && state.fight) return openFight(state.event.ev.id, state.fight.id, state.event.d, false);
+    if (!$('event-view').hidden && state.event) return openEvent(state.event.ev.id, state.event.d, false);
+    return loadList();
+  },
+});

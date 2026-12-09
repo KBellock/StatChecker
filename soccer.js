@@ -76,6 +76,7 @@ async function showDay(day) {
 }
 async function renderGames() {
   const games = await loadDay(state.day).catch(() => []);
+  state.listGames = games;
   const q = $('team-filter').value.trim().toLowerCase();
   const list = games.filter(g => !q || [g.league, g.home.name, g.home.abbr, g.away.name, g.away.abbr].some(s => s.toLowerCase().includes(q)));
   const byLeague = new Map();
@@ -502,3 +503,13 @@ $('back-btn').addEventListener('click', () => { history.pushState(null, '', loca
 $('refresh-btn').addEventListener('click', () => state.game && loadGame(state.game.id, false));
 window.addEventListener('popstate', route);
 route();
+
+// ---------- auto-refresh (autorefresh.js) ----------
+window.AutoRefresh?.register({
+  isLive: () => (!$('game-view').hidden ? state.game?.state === 'in' : (state.listGames || []).some(g => g.state === 'in')),
+  refresh: async () => {
+    if (!$('game-view').hidden && state.game) return loadGame(state.game.id, false);
+    delete state.days[state.day];   // the day's list is cached; fetch it again
+    return showDay(state.day);
+  },
+});

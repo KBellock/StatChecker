@@ -376,3 +376,9 @@ $('refresh-btn').addEventListener('click', () => state.feed && loadGame(state.fe
 window.addEventListener('popstate', route);
 state.datesLoaded = loadDates().catch(() => etDate(new Date()));
 route();
+
+// ---------- auto-refresh (autorefresh.js) ----------
+window.AutoRefresh?.register({
+  isLive: () => (!$('game-view').hidden ? state.feed?.gameData?.status?.abstractGameState === 'Live' : (state.games || []).some(g => g.state === 'Live')),
+  refresh: () => (!$('game-view').hidden && state.feed ? loadGame(state.feed.gameData.game.pk) : loadDay(state.date)),
+});

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tennis – StatChecker</title>
-  <link rel="stylesheet" href="styles.css?v=20261208z">
+  <link rel="stylesheet" href="styles.css?v=20261209e">
 </head>
 <body>
   <header class="site-header">
@@ -35,6 +35,8 @@
         a match.</li>
       <li><strong>Match results.</strong> Match winner, set betting, sets, games, tiebreaks and more, with retirements handled per the rules.</li>
       <li><strong>Handicaps and totals.</strong> Pick the market, player or Over/Under, the set if needed, type the line and press <em>Settle</em>.</li>
+      <li>While a game is in progress, its scores reload automatically every 2 minutes (change or turn this off with <em>Auto-refresh</em> at
+        the top right; it waits while you're typing and keeps what you've entered).</li>
     </ol>
     <p class="dim">Data comes from ESPN (set and game scores only). Point-level markets (aces, breaks, game and point betting) can't be settled here.</p>
   </details>
@@ -74,7 +76,8 @@
     official result from the organizing body; always confirm for anything critical.</footer>
 
   <script src="tennis-markets.js?v=20261208k"></script>
-  <script src="tennis.js?v=20261208x"></script>
-  <script src="help.js?v=20261208y"></script>
+  <script src="autorefresh.js?v=20261209e"></script>
+  <script src="tennis.js?v=20261209e"></script>
+  <script src="help.js?v=20261209e"></script>
 </body>
 </html>

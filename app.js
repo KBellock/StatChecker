@@ -7,6 +7,7 @@ const HOOPS = Object.assign({
   scoreboardParams: '',         // e.g. '&groups=50&limit=500' for all Division I college games
   daysBack: 14,                 // game list: today and this many days before
   regPeriods: 4,                // 4 quarters (NBA) or 2 halves (men's college)
+  squads: true,                 // squad bets box on the game list (the NBA page has the box; NCAA basketball doesn't)
   periodMinutes: 12,            // length of a regulation period
   nbaLinks: true,               // accept nba.com game links and link the NBA's official game book
   linkExample: 'https://www.nba.com/game/phx-vs-hou-0022601205',
@@ -737,3 +738,28 @@ window.AutoRefresh?.register({
     else await loadGames();
   },
 });
+
+// ---------- squad bets (squad.js): NBA only ----------
+if (window.SquadCheck && HOOPS.squads && $('squad')) {
+  window.SquadCheck.mount($('squad'), {
+    league: 'NBA', scope: 'date', defaultDate: () => etDateString(new Date()),
+    example: 'One player per line, e.g.\nTyrese Haliburton\nBam Adebayo\nStephen Curry',
+    stats: [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists'], ['fg3', '3-pointers made'], ['stl', 'Steals'], ['blk', 'Blocks'], ['to', 'Turnovers'],
+      ['pr', 'Points + rebounds'], ['pa', 'Points + assists'], ['ra', 'Rebounds + assists'], ['pra', 'Pts + reb + ast'], ['sb', 'Steals + blocks']].map(([key, label]) => ({ key, label })),
+    load: async date => {
+      const sb = await getJson(`${API}/scoreboard?dates=${date.replaceAll('-', '')}${HOOPS.scoreboardParams}`);
+      const evs = (sb.events || []).filter(e => e.status?.type?.state !== 'pre');
+      const sums = await window.SquadCheck.fetchAll(evs.map(e => `${API}/summary?event=${e.id}`), getJson);
+      const players = [], games = [];
+      evs.forEach((e, i) => {
+        if (!sums[i]) return;
+        const st = e.status.type.state;
+        games.push({ label: e.shortName, state: st });
+        const mk = window.NBAMarkets.compute(sums[i], { regPeriods: HOOPS.regPeriods, periodMinutes: HOOPS.periodMinutes });
+        for (const p of mk.players('GAME')) players.push({ name: p.name, team: p.team, game: e.shortName, gameState: st, played: p.played, reason: p.reason,
+          stats: { pts: p.pts, reb: p.reb, ast: p.ast, fg3: p.fg3, stl: p.stl, blk: p.blk, to: p.to, pr: p.pr, pa: p.pa, ra: p.ra, pra: p.pra, sb: p.sb } });
+      });
+      return { players, games };
+    },
+  });
+}

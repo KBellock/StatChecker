@@ -18,6 +18,15 @@ Every page starts with a **How to use this page** guide (`help.js`): numbered st
 where its data comes from. It's open on someone's first visit and then remembers whether they closed it. Every input on the
 game pages has a short hint underneath saying what to type (with an example) and what the answer means.
 
+## Squad bets (NBA, NFL, NHL, MLB)
+
+On each of those tabs' game list, **Squad bets** (`squad.js`) checks a squad wager: a group of players from different games in
+the same league whose combined stat has to reach a line. Pick the date (NFL: the week shown), paste the players one per line
+(add the team if two share a name, e.g. `Josh Allen BUF`) and press Check squad. It loads every game that day or week, finds each
+player, shows their full-game box score line and the combined total, and with a stat and line gives Over/Under/Push. If any
+player didn't play the wager is void. NBA and MLB box scores list players who didn't play; NHL scratches and NFL players without
+a stat aren't in the box score, so a player not found there may not have played (the page says so).
+
 ## Auto-refresh
 
 `autorefresh.js` adds an **Auto-refresh** control to the header of every page (every 1, 2 or 5 minutes, or off; default 2,

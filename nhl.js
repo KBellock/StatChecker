@@ -311,3 +311,28 @@ window.AutoRefresh?.register({
   isLive: () => (!$('game-view').hidden ? state.game?.state === 'in' : (state.games || []).some(g => g.state === 'in')),
   refresh: () => (!$('game-view').hidden && state.game ? loadGame(state.game.id, false) : loadGames()),
 });
+
+// ---------- squad bets (squad.js) ----------
+if (window.SquadCheck && $('squad')) {
+  window.SquadCheck.mount($('squad'), {
+    league: 'NHL', scope: 'date', defaultDate: () => etDateString(new Date()),
+    example: 'One player per line, e.g.\nConnor McDavid\nAuston Matthews\nNathan MacKinnon',
+    notFoundNote: "players who were scratched aren't in the box score, so a missing player may not have played (wager void)",
+    stats: [['pts', 'Points'], ['g', 'Goals'], ['a', 'Assists'], ['sog', 'Shots on goal'], ['att', 'Shot attempts'], ['hits', 'Hits'], ['blk', 'Blocked shots'],
+      ['ppp', 'Power play points'], ['pim', 'Penalty minutes']].map(([key, label]) => ({ key, label })),
+    load: async date => {
+      const sb = await getJson(`${API}/scoreboard?dates=${date.replaceAll('-', '')}`);
+      const evs = (sb.events || []).filter(e => e.status?.type?.state !== 'pre');
+      const sums = await window.SquadCheck.fetchAll(evs.map(e => `${API}/summary?event=${e.id}`), getJson);
+      const players = [], games = [];
+      evs.forEach((e, i) => {
+        if (!sums[i]) return;
+        const st = e.status.type.state;
+        games.push({ label: e.shortName, state: st });
+        for (const p of window.NHLMarkets.compute(sums[i]).players('GAME')) players.push({ name: p.name, team: p.team, game: e.shortName, gameState: st, played: p.played,
+          stats: { pts: p.pts, g: p.g, a: p.a, sog: p.sog, att: p.att, hits: p.hits, blk: p.blk, ppp: p.ppp, pim: p.pim } });
+      });
+      return { players, games };
+    },
+  });
+}

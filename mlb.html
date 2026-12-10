@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MLB – StatChecker</title>
-  <link rel="stylesheet" href="styles.css?v=20261209e">
+  <link rel="stylesheet" href="styles.css?v=20261210a">
 </head>
 <body>
   <header class="site-header">
@@ -38,6 +38,9 @@
         pitcher and which batter faced.</li>
       <li>While a game is in progress, its scores reload automatically every 2 minutes (change or turn this off with <em>Auto-refresh</em> at
         the top right; it waits while you're typing and keeps what you've entered). <em>Refresh</em> reloads straight away.</li>
+      <li><strong>Squad bets</strong> (on the game list, click the heading to open). Pick the date, paste the squad one player per line and press
+        <em>Check squad</em>: each player's full-game stat line and the combined total, with Over/Under if you enter the line. If any player didn't play
+        the wager is void.</li>
     </ol>
     <p class="dim">Data comes from MLB's official stats feed (statsapi.mlb.com), the same source as the MLB.com box score.</p>
   </details>
@@ -56,6 +59,7 @@
         </form>
       </div>
       <div id="games-status" class="status">Loading games…</div>
+      <div id="squad"></div>
       <div id="games-list"></div>
     </section>
 
@@ -75,7 +79,8 @@
   <script src="mlb-markets.js?v=20261208n"></script>
   <script src="recap-injuries.js?v=20261208n"></script>
   <script src="autorefresh.js?v=20261209e"></script>
-  <script src="mlb.js?v=20261209e"></script>
+  <script src="squad.js?v=20261210b"></script>
+  <script src="mlb.js?v=20261210a"></script>
   <script src="help.js?v=20261209e"></script>
 </body>
 </html>

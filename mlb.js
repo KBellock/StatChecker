@@ -382,3 +382,39 @@ window.AutoRefresh?.register({
   isLive: () => (!$('game-view').hidden ? state.feed?.gameData?.status?.abstractGameState === 'Live' : (state.games || []).some(g => g.state === 'Live')),
   refresh: () => (!$('game-view').hidden && state.feed ? loadGame(state.feed.gameData.game.pk) : loadDay(state.date)),
 });
+
+// ---------- squad bets (squad.js) ----------
+if (window.SquadCheck && $('squad')) {
+  window.SquadCheck.mount($('squad'), {
+    league: 'MLB', scope: 'date', defaultDate: () => state.date || new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()),
+    example: 'One player per line, e.g.\nAaron Judge\nShohei Ohtani\nKyle Schwarber',
+    stats: [['h', 'Hits'], ['r', 'Runs'], ['rbi', 'RBIs'], ['hrr', 'Hits + runs + RBIs'], ['tb', 'Total bases'], ['hr', 'Home runs'], ['bb', 'Walks'], ['sb', 'Stolen bases'],
+      ['k', 'Batter strikeouts'], ['pk', 'Pitcher strikeouts'], ['outs', 'Pitching outs'], ['ha', 'Hits allowed'], ['er', 'Earned runs allowed']].map(([key, label]) => ({ key, label })),
+    load: async date => {
+      const sch = await getJson(`${API}/v1/schedule?sportId=1&date=${date}`);
+      const gs = (sch.dates?.[0]?.games || []).filter(g => g.status?.abstractGameState !== 'Preview');
+      const boxes = await window.SquadCheck.fetchAll(gs.map(g => `${API}/v1/game/${g.gamePk}/boxscore`), getJson);
+      const players = [], games = [];
+      gs.forEach((g, i) => {
+        const b = boxes[i];
+        if (!b) return;
+        const st = g.status.abstractGameState === 'Final' ? 'post' : 'in';
+        const label = `${b.teams.away.team.abbreviation} @ ${b.teams.home.team.abbreviation}${g.doubleHeader !== 'N' ? ` (game ${g.gameNumber})` : ''}`;
+        games.push({ label, state: st });
+        for (const side of ['away', 'home']) {
+          const t = b.teams[side];
+          for (const p of Object.values(t.players || {})) {
+            const bt = p.stats?.batting || {}, pt = p.stats?.pitching || {};
+            const played = (bt.gamesPlayed || 0) > 0 || (pt.gamesPlayed || 0) > 0;
+            const h = bt.hits || 0, r = bt.runs || 0, rbi = bt.rbi || 0;
+            const tb = bt.totalBases ?? (h + (bt.doubles || 0) + 2 * (bt.triples || 0) + 3 * (bt.homeRuns || 0));
+            players.push({ name: p.person.fullName, team: t.team.abbreviation, game: label, gameState: st, played, reason: played ? '' : 'on the roster, didn\'t appear',
+              stats: { h, r, rbi, hrr: h + r + rbi, tb, hr: bt.homeRuns || 0, bb: bt.baseOnBalls || 0, sb: bt.stolenBases || 0, k: bt.strikeOuts || 0,
+                pk: pt.strikeOuts || 0, outs: pt.outs || 0, ha: pt.hits || 0, er: pt.earnedRuns || 0 } });
+          }
+        }
+      });
+      return { players, games };
+    },
+  });
+}

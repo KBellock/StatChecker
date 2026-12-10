@@ -867,3 +867,45 @@ window.AutoRefresh?.register({
   refresh: () => (!$('game-view').hidden && state.game ? loadGame(state.game.id, false)
     : loadWeek(state.current?.seasontype, state.current?.week, state.season)),
 });
+
+// ---------- squad bets (squad.js): NFL only, the week shown ----------
+if (window.SquadCheck && CFG.league === 'nfl' && $('squad')) {
+  const weekName = () => (state.calendar.find(c => c.seasontype === Number(state.current?.seasontype) && c.week === Number(state.current?.week))?.label || `week ${state.current?.week ?? ''}`) + (state.season ? ` ${state.season}` : '');
+  window.SquadCheck.mount($('squad'), {
+    league: 'NFL', scope: 'week', scopeLabel: weekName,
+    example: 'One player per line, e.g.\nSaquon Barkley\nDerrick Henry\nBijan Robinson',
+    notFoundNote: "NFL box scores only list players who recorded a stat, so a missing player may not have played (wager void): check the game's official game book (inactives)",
+    stats: [['rushYds', 'Rushing yards'], ['recYds', 'Receiving yards'], ['rushRecYds', 'Rushing + receiving yards'], ['passYds', 'Passing yards'], ['rec', 'Receptions'],
+      ['rushAtt', 'Rushing attempts'], ['passTd', 'Passing TDs'], ['tds', 'Rushing + receiving TDs'], ['int', 'Interceptions thrown'], ['tackles', 'Tackles + assists'], ['sacks', 'Sacks']]
+      .map(([key, label]) => ({ key, label })),
+    load: async () => {
+      const evs = (state.events || []).filter(e => e.status?.type?.state !== 'pre');
+      const sums = await window.SquadCheck.fetchAll(evs.map(e => `${API}/summary?event=${e.id}`), getJson);
+      const n = v => { const m = String(v ?? '').match(/^\s*([-+]?\d+(?:\.\d+)?)/); return m ? Number(m[1]) : 0; };
+      const players = [], games = [];
+      evs.forEach((e, i) => {
+        const d = sums[i];
+        if (!d) return;
+        const st = e.status.type.state;
+        games.push({ label: e.shortName, state: st });
+        const byId = new Map();
+        for (const t of d.boxscore?.players || []) {
+          for (const s of t.statistics || []) for (const a of s.athletes || []) {
+            const v = Object.fromEntries((s.labels || []).map((l, k) => [l, a.stats?.[k]]));
+            const p = byId.get(a.athlete.id) || { name: a.athlete.displayName, team: t.team.abbreviation, game: e.shortName, gameState: st, played: true,
+              stats: { rushYds: 0, recYds: 0, rushRecYds: 0, passYds: 0, rec: 0, rushAtt: 0, passTd: 0, tds: 0, int: 0, tackles: 0, sacks: 0 } };
+            const x = p.stats;
+            if (s.name === 'passing') { x.passYds = n(v.YDS); x.passTd = n(v.TD); x.int = n(v.INT); }
+            if (s.name === 'rushing') { x.rushYds = n(v.YDS); x.rushAtt = n(v.CAR); x.tds += n(v.TD); }
+            if (s.name === 'receiving') { x.recYds = n(v.YDS); x.rec = n(v.REC); x.tds += n(v.TD); }
+            if (s.name === 'defensive') { x.tackles = n(v.TOT); x.sacks = n(v.SACKS); }
+            x.rushRecYds = x.rushYds + x.recYds;
+            byId.set(a.athlete.id, p);
+          }
+        }
+        players.push(...byId.values());
+      });
+      return { players, games };
+    },
+  });
+}

@@ -386,7 +386,7 @@ window.AutoRefresh?.register({
 // ---------- squad bets (squad.js) ----------
 if (window.SquadCheck && $('squad')) {
   window.SquadCheck.mount($('squad'), {
-    league: 'MLB', scope: 'date', defaultDate: () => state.date || new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()),
+    league: 'MLB', scope: 'date', officialName: 'MLB.com box score', defaultDate: () => state.date || new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()),
     example: 'One player per line, e.g.\nAaron Judge\nShohei Ohtani\nKyle Schwarber',
     stats: [['h', 'Hits'], ['r', 'Runs'], ['rbi', 'RBIs'], ['hrr', 'Hits + runs + RBIs'], ['tb', 'Total bases'], ['hr', 'Home runs'], ['bb', 'Walks'], ['sb', 'Stolen bases'],
       ['k', 'Batter strikeouts'], ['pk', 'Pitcher strikeouts'], ['outs', 'Pitching outs'], ['ha', 'Hits allowed'], ['er', 'Earned runs allowed']].map(([key, label]) => ({ key, label })),
@@ -401,6 +401,8 @@ if (window.SquadCheck && $('squad')) {
         const st = g.status.abstractGameState === 'Final' ? 'post' : 'in';
         const label = `${b.teams.away.team.abbreviation} @ ${b.teams.home.team.abbreviation}${g.doubleHeader !== 'N' ? ` (game ${g.gameNumber})` : ''}`;
         games.push({ label, state: st });
+        const links = [{ label: 'Official box score', url: `https://www.mlb.com/gameday/${g.gamePk}/final/box` },
+          { label: 'Game page', url: `${location.pathname}#game=${g.gamePk}` }];
         for (const side of ['away', 'home']) {
           const t = b.teams[side];
           for (const p of Object.values(t.players || {})) {
@@ -408,7 +410,7 @@ if (window.SquadCheck && $('squad')) {
             const played = (bt.gamesPlayed || 0) > 0 || (pt.gamesPlayed || 0) > 0;
             const h = bt.hits || 0, r = bt.runs || 0, rbi = bt.rbi || 0;
             const tb = bt.totalBases ?? (h + (bt.doubles || 0) + 2 * (bt.triples || 0) + 3 * (bt.homeRuns || 0));
-            players.push({ name: p.person.fullName, team: t.team.abbreviation, game: label, gameState: st, played, reason: played ? '' : 'on the roster, didn\'t appear',
+            players.push({ name: p.person.fullName, team: t.team.abbreviation, game: label, gameState: st, played, links, reason: played ? '' : 'on the roster, didn\'t appear',
               stats: { h, r, rbi, hrr: h + r + rbi, tb, hr: bt.homeRuns || 0, bb: bt.baseOnBalls || 0, sb: bt.stolenBases || 0, k: bt.strikeOuts || 0,
                 pk: pt.strikeOuts || 0, outs: pt.outs || 0, ha: pt.hits || 0, er: pt.earnedRuns || 0 } });
           }

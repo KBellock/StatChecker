@@ -306,3 +306,5 @@ a.btn-link:hover { transform: translateY(-1px); filter: brightness(1.08); }
 #ar-status.ar-live::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4ac26b; margin-right: 6px; vertical-align: middle;
   animation: ar-pulse 2s infinite; }
 @keyframes ar-pulse { 50% { opacity: .35; } }
+.sq-links { font-size: .8rem; margin-top: 3px; white-space: normal; }
+.sq-links a { color: var(--accent); }

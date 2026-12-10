@@ -315,7 +315,7 @@ window.AutoRefresh?.register({
 // ---------- squad bets (squad.js) ----------
 if (window.SquadCheck && $('squad')) {
   window.SquadCheck.mount($('squad'), {
-    league: 'NHL', scope: 'date', defaultDate: () => etDateString(new Date()),
+    league: 'NHL', scope: 'date', defaultDate: () => etDateString(new Date()), officialName: 'NHL Game Summary report',
     example: 'One player per line, e.g.\nConnor McDavid\nAuston Matthews\nNathan MacKinnon',
     notFoundNote: "players who were scratched aren't in the box score, so a missing player may not have played (wager void)",
     stats: [['pts', 'Points'], ['g', 'Goals'], ['a', 'Assists'], ['sog', 'Shots on goal'], ['att', 'Shot attempts'], ['hits', 'Hits'], ['blk', 'Blocked shots'],
@@ -324,6 +324,7 @@ if (window.SquadCheck && $('squad')) {
       const sb = await getJson(`${API}/scoreboard?dates=${date.replaceAll('-', '')}`);
       const evs = (sb.events || []).filter(e => e.status?.type?.state !== 'pre');
       const sums = await window.SquadCheck.fetchAll(evs.map(e => `${API}/summary?event=${e.id}`), getJson);
+      const nhlIds = await loadNhlGames();
       const players = [], games = [], listed = [];
       evs.forEach((e, i) => {
         if (!sums[i]) return;
@@ -332,7 +333,12 @@ if (window.SquadCheck && $('squad')) {
         for (const t of sums[i].injuries || []) for (const x of t.injuries || []) {
           if (x.athlete?.displayName) listed.push({ name: x.athlete.displayName, team: t.team?.abbreviation || '', game: e.shortName, status: x.status || x.type?.description || 'injured' });
         }
-        for (const p of window.NHLMarkets.compute(sums[i]).players('GAME')) players.push({ name: p.name, team: p.team, game: e.shortName, gameState: st, played: p.played,
+        const day = etDateString(new Date(e.date));
+        const code = ha => { const a = e.competitions[0].competitors.find(c => c.homeAway === ha)?.team?.abbreviation; return ESPN_TO_NHL[a] || a; };
+        const nhlId = nhlIds[`${day}|${code('away')}|${code('home')}`];
+        const links = [nhlId ? { label: 'Official Game Summary', url: nhlLinks(nhlId, day, code('away'), code('home')).summary } : { label: 'NHL.com scores', url: `https://www.nhl.com/scores/${day}` },
+          { label: 'Game page', url: `${location.pathname}#game=${e.id}` }];
+        for (const p of window.NHLMarkets.compute(sums[i]).players('GAME')) players.push({ name: p.name, team: p.team, game: e.shortName, gameState: st, played: p.played, links,
           stats: { pts: p.pts, g: p.g, a: p.a, sog: p.sog, att: p.att, hits: p.hits, blk: p.blk, ppp: p.ppp, pim: p.pim } });
       });
       return { players, games, listed };

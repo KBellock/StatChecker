@@ -179,15 +179,17 @@
       const status = p => (!p.played ? `<span class="peak-unsure">Didn't play${p.reason ? ` (${esc(p.reason)})` : ''}</span>` : p.gameState === 'post' ? 'Played' : p.gameState === 'in' ? 'In progress' : 'Not started');
       const gamePicker = r => `<select class="sq-game" data-line="${esc(r.line)}">${r.player ? '' : opt('', `Choose the game (${r.games.length} in range)`, true)}
         ${r.games.map(g => opt(g.gameKey, `${g.game}${statKey ? ` · ${cfg.stats.find(s => s.key === statKey).label} ${g.stats[statKey] ?? 0}` : ''}${g.played ? '' : ' · didn\'t play'}`, r.player === g)).join('')}</select>`;
+      // Links for double-checking or sharing: the official game book / report and this tool's game page.
+      const links = p => (p.links?.length ? `<div class="sq-links">${p.links.filter(l => l.url).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(' · ')}</div>` : '');
       const statCells = p => allCols.map((c, i) => `<td>${i === 0 && statKey ? '<strong>' : ''}${p.stats[c.key] ?? 0}${i === 0 && statKey ? '</strong>' : ''}</td>`).join('');
       const body = rows.map(r => {
         if (r.player) {
           const p = r.player;
-          return `<tr><th>${esc(p.name)} <span class="dim">${esc(p.team)}</span></th><td class="dim">${r.games ? gamePicker(r) : esc(p.game)}</td><td>${status(p)}</td>${statCells(p)}</tr>`;
+          return `<tr><th>${esc(p.name)} <span class="dim">${esc(p.team)}</span></th><td class="dim">${r.games ? gamePicker(r) : esc(p.game)}${links(p)}</td><td>${status(p)}</td>${statCells(p)}</tr>`;
         }
         if (r.games) {
           const g0 = r.games[0];
-          return `<tr><th>${esc(g0.name)} <span class="dim">${esc(g0.team)}</span></th><td>${gamePicker(r)}</td>
+          return `<tr><th>${esc(g0.name)} <span class="dim">${esc(g0.team)}</span></th><td>${gamePicker(r)}<div class="sq-links dim small">${r.games.map(g => `${esc(g.game)}: ${(g.links || []).filter(l => l.url).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(' · ')}`).join('<br>')}</div></td>
             <td colspan="${allCols.length + 1}" class="peak-unsure wrap">Played ${r.games.length} games ${where()}: choose the game the bet was on.</td></tr>`;
         }
         const msg = r.duplicate ? `${esc(r.duplicate.name)} is already in this squad (listed twice), so this line isn't counted.` : r.candidates ? `More than one match: ${r.candidates.map(c => `${esc(c.name)} (${esc(c.team)})`).join(', ')}. Add the team, e.g. "${esc(r.query)} ${esc(r.candidates[0].team)}".`
@@ -213,7 +215,7 @@
       $q('.sq-result').innerHTML = `${verdict}
         <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr><th>Player</th><th>Game</th><th>Status</th>${allCols.map(c => `<th>${esc(c.label)}</th>`).join('')}</tr></thead>
           <tbody>${body}<tr class="hl"><th>Squad total (${found.length} of ${rows.filter(r => !r.duplicate).length} players)</th><td></td><td></td>${totals.map(t => `<td><strong>${t}</strong></td>`).join('')}</tr></tbody></table></div>
-        <p class="dim small">Full-game official box score numbers for each player. ${data.games.length} game${data.games.length === 1 ? '' : 's'} searched${byWeek ? ` (${esc(cfg.scopeLabel())})`
+        <p class="dim small">Under each game: the official ${esc(cfg.officialName || 'game report')} and the game's page in this tool, to double-check or share. Full-game official box score numbers for each player. ${data.games.length} game${data.games.length === 1 ? '' : 's'} searched${byWeek ? ` (${esc(cfg.scopeLabel())})`
           : days.length > 1 ? ` over ${days.length} days (${esc(shortDate(days[0]))} – ${esc(shortDate(days[days.length - 1]))})` : ` on ${esc(shortDate(days[0]))}`}.
           Games still in progress are refreshed when you press Check squad again.</p>`;
       for (const sel of el.querySelectorAll('.sq-game')) sel.addEventListener('change', () => { choices.set(sel.dataset.line, sel.value); render(); });

@@ -872,7 +872,7 @@ window.AutoRefresh?.register({
 if (window.SquadCheck && CFG.league === 'nfl' && $('squad')) {
   const weekName = () => (state.calendar.find(c => c.seasontype === Number(state.current?.seasontype) && c.week === Number(state.current?.week))?.label || `week ${state.current?.week ?? ''}`) + (state.season ? ` ${state.season}` : '');
   window.SquadCheck.mount($('squad'), {
-    league: 'NFL', scope: 'week', scopeLabel: weekName,
+    league: 'NFL', scope: 'week', scopeLabel: weekName, officialName: 'NFL game book',
     example: 'One player per line, e.g.\nSaquon Barkley\nDerrick Henry\nBijan Robinson',
     notFoundNote: "NFL box scores only list players who recorded a stat, so a missing player may not have played (wager void): check the game's official game book (inactives)",
     stats: [['rushYds', 'Rushing yards'], ['recYds', 'Receiving yards'], ['rushRecYds', 'Rushing + receiving yards'], ['passYds', 'Passing yards'], ['rec', 'Receptions'],
@@ -883,9 +883,13 @@ if (window.SquadCheck && CFG.league === 'nfl' && $('squad')) {
       const sums = await window.SquadCheck.fetchAll(evs.map(e => `${API}/summary?event=${e.id}`), getJson);
       const n = v => { const m = String(v ?? '').match(/^\s*([-+]?\d+(?:\.\d+)?)/); return m ? Number(m[1]) : 0; };
       const players = [], games = [], listed = [];
+      const books = await Promise.all(sums.map(d => (d ? findGameBook(d).catch(() => null) : null)));
       evs.forEach((e, i) => {
         const d = sums[i];
         if (!d) return;
+        const gb = books[i];
+        const links = [gb?.pdf ? { label: 'Official game book (PDF)', url: gb.pdf } : gb ? { label: 'nfl.com game page (game book)', url: gb.page } : null,
+          { label: 'Game page', url: `${location.pathname}#game=${e.id}` }].filter(Boolean);
         const st = e.status.type.state;
         games.push({ label: e.shortName, state: st });
         for (const t of sums[i].injuries || []) for (const x of t.injuries || []) {
@@ -895,7 +899,7 @@ if (window.SquadCheck && CFG.league === 'nfl' && $('squad')) {
         for (const t of d.boxscore?.players || []) {
           for (const s of t.statistics || []) for (const a of s.athletes || []) {
             const v = Object.fromEntries((s.labels || []).map((l, k) => [l, a.stats?.[k]]));
-            const p = byId.get(a.athlete.id) || { name: a.athlete.displayName, team: t.team.abbreviation, game: e.shortName, gameState: st, played: true,
+            const p = byId.get(a.athlete.id) || { name: a.athlete.displayName, team: t.team.abbreviation, game: e.shortName, gameState: st, played: true, links,
               stats: { rushYds: 0, recYds: 0, rushRecYds: 0, passYds: 0, rec: 0, rushAtt: 0, passTd: 0, tds: 0, int: 0, tackles: 0, sacks: 0 } };
             const x = p.stats;
             if (s.name === 'passing') { x.passYds = n(v.YDS); x.passTd = n(v.TD); x.int = n(v.INT); }

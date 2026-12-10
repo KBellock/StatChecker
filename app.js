@@ -742,7 +742,7 @@ window.AutoRefresh?.register({
 // ---------- squad bets (squad.js): NBA only ----------
 if (window.SquadCheck && HOOPS.squads && $('squad')) {
   window.SquadCheck.mount($('squad'), {
-    league: 'NBA', scope: 'date', defaultDate: () => etDateString(new Date()),
+    league: 'NBA', scope: 'date', defaultDate: () => etDateString(new Date()), officialName: 'NBA game book (PDF, posted after the game)',
     example: 'One player per line, e.g.\nTyrese Haliburton\nBam Adebayo\nStephen Curry',
     stats: [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists'], ['fg3', '3-pointers made'], ['stl', 'Steals'], ['blk', 'Blocks'], ['to', 'Turnovers'],
       ['pr', 'Points + rebounds'], ['pa', 'Points + assists'], ['ra', 'Rebounds + assists'], ['pra', 'Pts + reb + ast'], ['sb', 'Steals + blocks']].map(([key, label]) => ({ key, label })),
@@ -756,7 +756,10 @@ if (window.SquadCheck && HOOPS.squads && $('squad')) {
         const st = e.status.type.state;
         games.push({ label: e.shortName, state: st });
         const mk = window.NBAMarkets.compute(sums[i], { regPeriods: HOOPS.regPeriods, periodMinutes: HOOPS.periodMinutes });
-        for (const p of mk.players('GAME')) players.push({ name: p.name, team: p.team, game: e.shortName, gameState: st, played: p.played, reason: p.reason,
+        const side = ha => ({ tricode: e.competitions[0].competitors.find(c => c.homeAway === ha)?.team?.abbreviation });
+        const links = [{ label: 'Official game book', url: gameBookUrl({ date: etDateString(new Date(e.date)), away: side('away'), home: side('home') }) },
+          { label: 'Game page', url: `${location.pathname}#game=${e.id}` }];
+        for (const p of mk.players('GAME')) players.push({ name: p.name, team: p.team, game: e.shortName, gameState: st, played: p.played, reason: p.reason, links,
           stats: { pts: p.pts, reb: p.reb, ast: p.ast, fg3: p.fg3, stl: p.stl, blk: p.blk, to: p.to, pr: p.pr, pa: p.pa, ra: p.ra, pra: p.pra, sb: p.sb } });
       });
       return { players, games };

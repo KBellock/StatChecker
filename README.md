@@ -21,10 +21,12 @@ game pages has a short hint underneath saying what to type (with an example) and
 ## Squad bets (NBA, NFL, NHL, MLB)
 
 On each of those tabs' game list, **Squad bets** (`squad.js`) checks a squad wager: a group of players from different games in
-the same league whose combined stat has to reach a line. Pick the date (NFL: the week shown), paste the players one per line
+the same league whose combined stat has to reach a line. Pick the date, or a range of up to 7 days for squads spread over several nights (NFL: the week shown), paste the players one per line
 (add the team if two share a name, e.g. `Josh Allen BUF`) and press Check squad. It loads every game that day or week, finds each
 player, shows their full-game box score line and the combined total, and with a stat and line gives Over/Under/Push. If any
-player didn't play the wager is void. NBA and MLB box scores list players who didn't play; NHL scratches and NFL players without
+player didn't play the wager is void. A player who played more than one game in the range (back-to-backs, MLB doubleheaders) gets
+a list to choose the game the bet was on. A player missing from the box scores but on ESPN's injury list is shown as very likely
+void (ESPN's list is the current status, so confirm). NBA and MLB box scores list players who didn't play; NHL scratches and NFL players without
 a stat aren't in the box score, so a player not found there may not have played (the page says so).
 
 ## Auto-refresh

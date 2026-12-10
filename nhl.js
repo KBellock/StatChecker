@@ -324,15 +324,18 @@ if (window.SquadCheck && $('squad')) {
       const sb = await getJson(`${API}/scoreboard?dates=${date.replaceAll('-', '')}`);
       const evs = (sb.events || []).filter(e => e.status?.type?.state !== 'pre');
       const sums = await window.SquadCheck.fetchAll(evs.map(e => `${API}/summary?event=${e.id}`), getJson);
-      const players = [], games = [];
+      const players = [], games = [], listed = [];
       evs.forEach((e, i) => {
         if (!sums[i]) return;
         const st = e.status.type.state;
         games.push({ label: e.shortName, state: st });
+        for (const t of sums[i].injuries || []) for (const x of t.injuries || []) {
+          if (x.athlete?.displayName) listed.push({ name: x.athlete.displayName, team: t.team?.abbreviation || '', game: e.shortName, status: x.status || x.type?.description || 'injured' });
+        }
         for (const p of window.NHLMarkets.compute(sums[i]).players('GAME')) players.push({ name: p.name, team: p.team, game: e.shortName, gameState: st, played: p.played,
           stats: { pts: p.pts, g: p.g, a: p.a, sog: p.sog, att: p.att, hits: p.hits, blk: p.blk, ppp: p.ppp, pim: p.pim } });
       });
-      return { players, games };
+      return { players, games, listed };
     },
   });
 }

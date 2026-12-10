@@ -58,23 +58,44 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ymd = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 
+  const MAX_DAYS = 7;
+  // Every date from `from` to `to` (YYYY-MM-DD), at most MAX_DAYS.
+  function datesBetween(from, to) {
+    if (!from) return [];
+    if (!to || to < from) to = from;
+    const out = [];
+    for (let d = new Date(`${from}T12:00:00Z`); out.length < MAX_DAYS; d.setUTCDate(d.getUTCDate() + 1)) {
+      const k = d.toISOString().slice(0, 10);
+      if (k > to) break;
+      out.push(k);
+    }
+    return out;
+  }
+  const shortDate = k => new Date(`${k}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const ident = p => `${norm(p.name)}|${p.team}`;
+
   // cfg: { league, stats: [{ key, label }], scope: 'date' | 'week', scopeLabel(): text for 'week',
-  //        defaultDate(): 'YYYY-MM-DD', load(date): Promise<{ players, games }>, example: 'Name\nName' }
+  //        defaultDate(): 'YYYY-MM-DD', load(date): Promise<{ players, games }>, example: 'Name\nName', notFoundNote }
   function mount(el, cfg) {
     if (!el) return;
     const cache = {};
-    const scopeKey = () => (cfg.scope === 'week' ? cfg.scopeLabel() : el.querySelector('.sq-date').value);
-    const loadFor = key => (cache[key] ??= cfg.load(cfg.scope === 'week' ? null : key).catch(e => { delete cache[key]; throw e; }));
-    const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
+    const byWeek = cfg.scope === 'week';
+    const loadFor = key => (cache[key] ??= cfg.load(byWeek ? null : key).catch(e => { delete cache[key]; throw e; }));
+    const opt = (v, t, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(t)}</option>`;
+    const where = () => (byWeek ? 'this week' : 'in this date range');
     el.innerHTML = `
       <details class="section squad"><summary>Squad bets</summary>
-        <p class="hint">A squad bet adds up one stat for a group of ${esc(cfg.league)} players who can be in different games. <strong>1)</strong> ${cfg.scope === 'week'
-          ? 'Pick the week above (the squad uses the games of the week shown).' : 'Pick the date the games were played.'}
+        <p class="hint">A squad bet adds up one stat for a group of ${esc(cfg.league)} players who can be in different games. <strong>1)</strong> ${byWeek
+          ? 'Pick the week above (the squad uses the games of the week shown).'
+          : `Pick the dates the games were played: for one night, leave both dates the same; for a squad spread over a few nights, set the first and last
+             night (up to ${MAX_DAYS} days).`}
           <strong>2)</strong> Paste the players, <strong>one per line</strong> (add the team if two players share a name, e.g. <em>Josh Allen BUF</em>).
           <strong>3)</strong> Optionally pick the stat and type the line to get Over/Under. <strong>4)</strong> Press <strong>Check squad</strong>: each player's
-          full-game stat line is shown with the combined total at the bottom. If any player in the squad didn't play, the whole wager is void.</p>
+          full-game stat line is shown with the combined total at the bottom. If a player played more than one game in the range, pick the game the bet
+          was on from the list in his row. If any player in the squad didn't play, the whole wager is void.</p>
         <div class="race-form">
-          ${cfg.scope === 'week' ? `<span class="dim sq-week"></span>` : `<label class="inline">Games on <input type="date" class="sq-date" value="${esc(cfg.defaultDate())}" style="min-width:170px"></label>`}
+          ${byWeek ? `<span class="dim sq-week"></span>` : `<label class="inline">Games from <input type="date" class="sq-from" value="${esc(cfg.defaultDate())}" style="min-width:170px"></label>
+            <label class="inline">to <input type="date" class="sq-to" value="${esc(cfg.defaultDate())}" style="min-width:170px"></label>`}
         </div>
         <textarea class="sq-names" rows="5" style="width:100%;max-width:520px" placeholder="${esc(cfg.example || 'One player per line')}"></textarea>
         <div class="race-form">
@@ -91,58 +112,118 @@
     const det = $q('details.squad');
     det.open = localStorage.getItem(openKey) === '1';
     det.addEventListener('toggle', () => localStorage.setItem(openKey, det.open ? '1' : '0'));
-    const syncWeek = () => { if (cfg.scope === 'week') $q('.sq-week').textContent = `Games: ${cfg.scopeLabel()}`; };
+    const syncWeek = () => { if (byWeek) $q('.sq-week').textContent = `Games: ${cfg.scopeLabel()}`; };
     syncWeek();
+
+    let last = null;                 // { rows, data, days } from the last check
+    const choices = new Map();       // pasted line -> chosen game key, for players who played more than once
+
     async function check() {
       syncWeek();
       const lines = $q('.sq-names').value.split('\n').map(s => s.trim()).filter(Boolean);
       if (!lines.length) { $q('.sq-status').textContent = 'Paste at least one player.'; return; }
-      $q('.sq-status').textContent = 'Loading the games…';
-      let data;
-      try { data = await loadFor(scopeKey()); } catch (e) { $q('.sq-status').textContent = `Couldn't load the games (${e.message}).`; return; }
+      const days = byWeek ? [cfg.scopeLabel()] : datesBetween($q('.sq-from').value, $q('.sq-to').value);
+      if (!days.length) { $q('.sq-status').textContent = 'Pick a date.'; return; }
+      $q('.sq-status').textContent = `Loading the games${days.length > 1 ? ` (${days.length} days)` : ''}…`;
+      const data = { players: [], games: [], listed: [] };
+      try {
+        for (const k of days) {
+          // Live games change: fetch a day again if any of its games wasn't finished.
+          if (cache[k]) { const d = await cache[k].catch(() => null); if (!d || d.games.some(g => g.state !== 'post')) delete cache[k]; }
+          const d = await loadFor(k);
+          const label = days.length > 1 ? `${shortDate(k)} · ` : '';
+          data.games.push(...d.games);
+          (data.listed ??= []).push(...(d.listed || []).map(x => ({ ...x, game: label + x.game })));
+          data.players.push(...d.players.map(p => ({ ...p, date: k, game: label + p.game, gameKey: `${k}|${p.game}` })));
+        }
+      } catch (e) { $q('.sq-status').textContent = `Couldn't load the games (${e.message}).`; return; }
       $q('.sq-status').textContent = '';
-      if (!data.players.length) { $q('.sq-result').innerHTML = `<p class="status error">No ${esc(cfg.league)} games with stats ${cfg.scope === 'week' ? 'this week' : 'on that date'}.</p>`; return; }
-      const rows = lines.map(l => ({ line: l, ...match(l, data.players) }));
-      // The same player pasted twice is counted once; the extra line is flagged.
+      if (!data.players.length) { $q('.sq-result').innerHTML = `<p class="status error">No ${esc(cfg.league)} games with stats ${where()}.</p>`; return; }
+      const rows = lines.map(l => {
+        const r = { line: l, ...match(l, data.players) };
+        // Several matches that are all the same player (same name and team): he played more than one game in the range.
+        if (r.candidates && new Set(r.candidates.map(ident)).size === 1) {
+          r.games = r.candidates.sort((x, y) => (x.date || '').localeCompare(y.date || ''));
+          delete r.candidates;
+        }
+        return r;
+      });
+      // Not in any box score but on ESPN's injury list for one of the games: say so.
+      for (const r of rows) {
+        if (r.player || r.games || r.candidates || !data.listed.length) continue;
+        const m = match(r.line, data.listed);
+        // The same player can be on the injury list of several games in the range: that's still one player.
+        if (m.player) r.listed = m.player;
+        else if (m.candidates && new Set(m.candidates.map(ident)).size === 1) r.listed = m.candidates[m.candidates.length - 1];
+      }
+      last = { rows, data, days };
+      render();
+    }
+
+    function render() {
+      const { rows: base, data, days } = last;
+      // Apply the chosen games, then flag players pasted twice (counted once).
+      const rows = base.map(r => {
+        if (!r.games) return { ...r };
+        const pick = r.games.find(g => g.gameKey === choices.get(r.line));
+        return pick ? { ...r, player: pick } : { ...r };
+      });
       const seen = new Set();
       for (const r of rows) {
         if (!r.player) continue;
-        if (seen.has(r.player)) { r.duplicate = r.player; delete r.player; } else seen.add(r.player);
+        if (seen.has(ident(r.player))) { r.duplicate = r.player; delete r.player; } else seen.add(ident(r.player));
       }
       const statKey = $q('.sq-stat').value;
       const lineV = $q('.sq-line').value === '' ? null : Number($q('.sq-line').value);
-      const cols = statKey ? cfg.stats.filter(s => s.key === statKey) : cfg.stats;
-      const allCols = statKey ? [cols[0], ...cfg.stats.filter(s => s.key !== statKey)] : cfg.stats;
+      const allCols = statKey ? [cfg.stats.find(s => s.key === statKey), ...cfg.stats.filter(s => s.key !== statKey)] : cfg.stats;
       const status = p => (!p.played ? `<span class="peak-unsure">Didn't play${p.reason ? ` (${esc(p.reason)})` : ''}</span>` : p.gameState === 'post' ? 'Played' : p.gameState === 'in' ? 'In progress' : 'Not started');
+      const gamePicker = r => `<select class="sq-game" data-line="${esc(r.line)}">${r.player ? '' : opt('', `Choose the game (${r.games.length} in range)`, true)}
+        ${r.games.map(g => opt(g.gameKey, `${g.game}${statKey ? ` · ${cfg.stats.find(s => s.key === statKey).label} ${g.stats[statKey] ?? 0}` : ''}${g.played ? '' : ' · didn\'t play'}`, r.player === g)).join('')}</select>`;
+      const statCells = p => allCols.map((c, i) => `<td>${i === 0 && statKey ? '<strong>' : ''}${p.stats[c.key] ?? 0}${i === 0 && statKey ? '</strong>' : ''}</td>`).join('');
       const body = rows.map(r => {
         if (r.player) {
           const p = r.player;
-          return `<tr><th>${esc(p.name)} <span class="dim">${esc(p.team)}</span></th><td class="dim">${esc(p.game)}</td><td>${status(p)}</td>
-            ${allCols.map((c, i) => `<td>${i === 0 && statKey ? '<strong>' : ''}${p.stats[c.key] ?? 0}${i === 0 && statKey ? '</strong>' : ''}</td>`).join('')}</tr>`;
+          return `<tr><th>${esc(p.name)} <span class="dim">${esc(p.team)}</span></th><td class="dim">${r.games ? gamePicker(r) : esc(p.game)}</td><td>${status(p)}</td>${statCells(p)}</tr>`;
+        }
+        if (r.games) {
+          const g0 = r.games[0];
+          return `<tr><th>${esc(g0.name)} <span class="dim">${esc(g0.team)}</span></th><td>${gamePicker(r)}</td>
+            <td colspan="${allCols.length + 1}" class="peak-unsure wrap">Played ${r.games.length} games ${where()}: choose the game the bet was on.</td></tr>`;
         }
         const msg = r.duplicate ? `${esc(r.duplicate.name)} is already in this squad (listed twice), so this line isn't counted.` : r.candidates ? `More than one match: ${r.candidates.map(c => `${esc(c.name)} (${esc(c.team)})`).join(', ')}. Add the team, e.g. "${esc(r.query)} ${esc(r.candidates[0].team)}".`
-          : `Not found in any game ${cfg.scope === 'week' ? 'this week' : 'on this date'}. Check the spelling, and that his team played ${cfg.scope === 'week' ? 'this week' : 'on this date'}${cfg.notFoundNote ? `; ${esc(cfg.notFoundNote)}` : ''}.`;
-        return `<tr><th>${esc(r.line)}</th><td colspan="${allCols.length + 2}" class="peak-unsure">${msg}</td></tr>`;
+          : r.listed ? `Not in the box score of ${esc(r.listed.game)}. ESPN's injury list has ${esc(r.listed.name)} (${esc(r.listed.team)}) as <strong>${esc(r.listed.status)}</strong>, so he
+              most likely didn't play (wager void). ESPN's list is the current status, so confirm with the official game report.`
+          : `Not found in any game ${where()}. Check the spelling, and that his team played ${byWeek ? 'this week' : 'on these dates'}${cfg.notFoundNote ? `; ${esc(cfg.notFoundNote)}` : ''}.`;
+        return `<tr><th>${esc(r.line)}</th><td colspan="${allCols.length + 2}" class="peak-unsure wrap">${msg}</td></tr>`;
       }).join('');
       const found = rows.filter(r => r.player);
       const totals = allCols.map(c => found.reduce((n, r) => n + (Number(r.player.stats[c.key]) || 0), 0));
-      const s = statKey ? settle(rows, statKey, lineV, $q('.sq-ou').value) : settle(rows, cfg.stats[0].key, null, 'over');
+      const unpicked = rows.filter(r => r.games && !r.player);
+      let s = statKey ? settle(rows.map(r => (r.games && !r.player ? { ...r, duplicate: null } : r)), statKey, lineV, $q('.sq-ou').value) : settle(rows, cfg.stats[0].key, null, 'over');
+      if (unpicked.length) s = { ...s, label: 'Can\'t settle yet', why: `Choose the game for ${unpicked.map(r => r.games[0].name).join(', ')}.` };
+      // Everyone else is accounted for, and the missing players are on ESPN's injury list: almost certainly void.
+      const listedOut = rows.filter(r => r.listed && !r.player);
+      if (!unpicked.length && listedOut.length && rows.every(r => r.player || r.listed || r.duplicate)) {
+        s = { ...s, label: 'Void (very likely)', why: `${listedOut.map(r => `${r.listed.name} (${r.listed.status})`).join(', ')} isn't in any box score and is on ESPN's injury list, so he most likely didn't play. Confirm with the official game report.` };
+      }
       const verdict = statKey
         ? `<p class="${s.label === 'Win' ? 'data-ok' : ''}"><strong>${esc(cfg.stats.find(x => x.key === statKey).label)}: squad total ${s.total}${lineV != null ? ` · ${esc($q('.sq-ou').value === 'over' ? 'Over' : 'Under')} ${lineV}` : ''}
             → ${esc(s.label || 'no line entered')}</strong> <span class="dim">${esc(s.why)}</span></p>`
-        : (s.label === 'Void' || s.label.startsWith('Can') ? `<p class="status error">${esc(s.label)}: ${esc(s.why)}</p>` : '');
+        : (s.label.startsWith('Void') || s.label.startsWith('Can') ? `<p class="status error">${esc(s.label)}: ${esc(s.why)}</p>` : '');
       $q('.sq-result').innerHTML = `${verdict}
         <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr><th>Player</th><th>Game</th><th>Status</th>${allCols.map(c => `<th>${esc(c.label)}</th>`).join('')}</tr></thead>
           <tbody>${body}<tr class="hl"><th>Squad total (${found.length} of ${rows.filter(r => !r.duplicate).length} players)</th><td></td><td></td>${totals.map(t => `<td><strong>${t}</strong></td>`).join('')}</tr></tbody></table></div>
-        <p class="dim small">Full-game official box score numbers for each player. ${data.games.length} game${data.games.length === 1 ? '' : 's'} searched${cfg.scope === 'week' ? ` (${esc(cfg.scopeLabel())})` : ''}.
+        <p class="dim small">Full-game official box score numbers for each player. ${data.games.length} game${data.games.length === 1 ? '' : 's'} searched${byWeek ? ` (${esc(cfg.scopeLabel())})`
+          : days.length > 1 ? ` over ${days.length} days (${esc(shortDate(days[0]))} – ${esc(shortDate(days[days.length - 1]))})` : ` on ${esc(shortDate(days[0]))}`}.
           Games still in progress are refreshed when you press Check squad again.</p>`;
+      for (const sel of el.querySelectorAll('.sq-game')) sel.addEventListener('change', () => { choices.set(sel.dataset.line, sel.value); render(); });
     }
-    $q('.sq-check').addEventListener('click', () => {
-      // Live games change: drop the cached day/week if any of its games wasn't finished.
-      const key = scopeKey();
-      if (cache[key]) cache[key].then(d => { if (d.games.some(g => g.state !== 'post')) delete cache[key]; check(); }, () => check());
-      else check();
-    });
+
+    $q('.sq-check').addEventListener('click', check);
+    // Changing the stat or line re-settles without loading the games again.
+    for (const c of ['.sq-stat', '.sq-ou']) $q(c).addEventListener('change', () => { if (last) render(); });
+    $q('.sq-line').addEventListener('input', () => { if (last) render(); });
+    if (!byWeek) $q('.sq-from').addEventListener('change', () => { if ($q('.sq-to').value < $q('.sq-from').value) $q('.sq-to').value = $q('.sq-from').value; });
   }
 
   // Load a list of URLs a few at a time (a day can have 15 games).
@@ -155,7 +236,7 @@
     return out;
   }
 
-  const api = { mount, match, settle, readLine, norm, fetchAll, ymd };
+  const api = { mount, match, settle, readLine, norm, fetchAll, ymd, datesBetween };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SquadCheck = api;
 })(typeof window !== 'undefined' ? window : globalThis);

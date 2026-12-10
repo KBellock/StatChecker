@@ -882,12 +882,15 @@ if (window.SquadCheck && CFG.league === 'nfl' && $('squad')) {
       const evs = (state.events || []).filter(e => e.status?.type?.state !== 'pre');
       const sums = await window.SquadCheck.fetchAll(evs.map(e => `${API}/summary?event=${e.id}`), getJson);
       const n = v => { const m = String(v ?? '').match(/^\s*([-+]?\d+(?:\.\d+)?)/); return m ? Number(m[1]) : 0; };
-      const players = [], games = [];
+      const players = [], games = [], listed = [];
       evs.forEach((e, i) => {
         const d = sums[i];
         if (!d) return;
         const st = e.status.type.state;
         games.push({ label: e.shortName, state: st });
+        for (const t of sums[i].injuries || []) for (const x of t.injuries || []) {
+          if (x.athlete?.displayName) listed.push({ name: x.athlete.displayName, team: t.team?.abbreviation || '', game: e.shortName, status: x.status || x.type?.description || 'injured' });
+        }
         const byId = new Map();
         for (const t of d.boxscore?.players || []) {
           for (const s of t.statistics || []) for (const a of s.athletes || []) {
@@ -905,7 +908,7 @@ if (window.SquadCheck && CFG.league === 'nfl' && $('squad')) {
         }
         players.push(...byId.values());
       });
-      return { players, games };
+      return { players, games, listed };
     },
   });
 }

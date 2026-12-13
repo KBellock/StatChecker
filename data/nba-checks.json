@@ -495,6 +495,32 @@
    }
   ]
  },
+ "401910098": {
+  "date": "2026-12-13",
+  "game": "BOS @ BKN",
+  "book": "https://statsdmz.nba.com/pdfs/20261213/20261213_BOSBKN_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 158,
+   "plays": 109
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401910099": {
+  "date": "2026-12-13",
+  "game": "TOR @ OKC",
+  "book": "https://statsdmz.nba.com/pdfs/20261213/20261213_TOROKC_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 138,
+   "plays": 131
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
  "401937079": {
   "date": "2026-12-08",
   "game": "BOS @ ATL",

@@ -207,6 +207,13 @@ play-by-play has "was injured during the play" and "has returned to the game"; t
   minute; starters taken off injured in the 1st half are flagged.
 - **MLB:** starting pitchers who threw a pitch and left before facing 9 batters, and starting batters replaced after 1 plate
   appearance, with the game feed's "Injury Delay" stoppages and "left the game due to…" announcements as evidence.
+- **NHL (1st Period Injury):** `nhl-toi.js` reads the NHL's official Time On Ice reports (TH/TV, which nhl.com lets other
+  websites read) and lists every player who was on the ice in the 1st period with no shift after it, with when his last
+  shift ended. Why he left comes from ESPN's injury list (updated after the game), the recap, and ESPN's penalties
+  (game misconduct / match penalty = ejected, not covered); a goalie is listed only if another goalie replaced him. During a
+  game a player is listed once the report reaches the 3rd period. Players who left in the 2nd are shown as not covered.
+  Checked on 82 games (Dec 2–12): every player listed was a real exit (injured skaters, goalies pulled), including
+  Zadorov, Chychrun and Girgensons, whose recaps say they left in the 1st and didn't return.
 - **All tabs:** injury sentences picked out of the game recap written after the game (`recap-injuries.js`): ESPN's AP recap
   for NFL, NBA, NHL, college and soccer, MLB.com's recap for MLB. NBA's play-by-play records no injuries, so for NBA the
   recap is the only in-game source.

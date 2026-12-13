@@ -110,7 +110,7 @@ async function openGame(id, push = true) {
   if (push) history.pushState(null, '', `#game=${id}`);
   $('games-view').hidden = true;
   $('game-view').hidden = false;
-  ['game-header', 'markets', 'props'].forEach(x => { $(x).innerHTML = ''; });
+  ['game-header', 'markets', 'props', 'fairplay'].forEach(x => { if ($(x)) $(x).innerHTML = ''; });
   await loadGame(id, true);
 }
 async function loadGame(id, first) {
@@ -129,6 +129,8 @@ async function loadGame(id, first) {
     renderHeader(comp);
     renderMarkets();
     renderProps(first);
+    state.data = data;
+    renderFairPlay(nhlId, comp);
   } catch (e) {
     console.error(e);
     setStatus(status, `Couldn't load this game (${e.message}).`, true);
@@ -274,6 +276,98 @@ function renderProps(first) {
     <h3>Most …</h3>
     <table class="mkt-table"><tbody>${m.leaders(period, team).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
     <p class="dim small">${team ? `${esc(team)} players only.` : 'Both teams.'} Ties are dead heats.</p>`;
+}
+
+// ---------- Fair Play: 1st Period Injury ----------
+// A player who is on the ice in the 1st period and has no shift after it, from the NHL's official Time On Ice reports
+// (nhl-toi.js), with what says why: ESPN's injury list, the game recap, ejections (game misconduct / match penalty)
+// and the plays involving him just before his last shift.
+const toiCache = {};
+function toiReports(nhlId, live) {
+  const id = String(nhlId), season = `${id.slice(0, 4)}${Number(id.slice(0, 4)) + 1}`, num = id.slice(4);
+  const url = t => `https://www.nhl.com/scores/htmlreports/${season}/${t}${num}.HTM`;
+  if (!toiCache[id] || live) {
+    const get = u => fetch(u, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text(); });
+    toiCache[id] = Promise.all([get(url('TV')), get(url('TH'))]).then(([away, home]) => ({ away: window.NhlToi.parse(away), home: window.NhlToi.parse(home), urls: { away: url('TV'), home: url('TH') } }));
+    toiCache[id].catch(() => { delete toiCache[id]; });
+  }
+  return toiCache[id];
+}
+async function renderFairPlay(nhlId, comp) {
+  const el = $('fairplay'); if (!el || !window.NhlToi) return;
+  const g = state.game, data = state.data;
+  const period = comp.status?.period || 0;
+  if (g.state === 'pre' || (g.state === 'in' && period < 2)) { el.innerHTML = ''; return; }
+  const title = '<h2>Fair Play: 1st Period Injury</h2>';
+  if (!nhlId) {
+    el.innerHTML = `${title}<p class="dim">Can't check this game: its NHL.com game number isn't in this tool's list yet (it's updated a few times a day).
+      Check the Time On Ice reports on <a href="https://www.nhl.com/scores/${esc(g.date)}" target="_blank" rel="noopener">NHL.com</a>.</p>`;
+    return;
+  }
+  el.innerHTML = `${title}<p class="dim">Reading the NHL's official Time On Ice reports…</p>`;
+  let rep;
+  try { rep = await toiReports(nhlId, g.state === 'in'); } catch (e) {
+    if (state.game?.id === g.id) el.innerHTML = `${title}<p class="status error">Couldn't load the NHL's Time On Ice reports (${esc(e.message)}). They're posted during the game; try Refresh.</p>`;
+    return;
+  }
+  if (state.game?.id !== g.id) return;
+  // ESPN players by team and jersey number (the reports list "91 ZADOROV, NIKITA").
+  const espn = {};
+  for (const t of data.boxscore?.players || []) for (const st of t.statistics || []) for (const a of st.athletes || [])
+    (espn[t.team.abbreviation] ??= {})[a.athlete.jersey] = { id: a.athlete.id, name: a.athlete.displayName, last: a.athlete.lastName || a.athlete.displayName.split(' ').pop(), goalie: st.name === 'goalies' };
+  const abbr = ha => comp.competitors.find(c => c.homeAway === ha).team.abbreviation;
+  const recapSentences = window.RecapInjuries ? window.RecapInjuries.strip(state.recap).split(/\n+|(?<=[.!?]["”]?)\s+(?=[A-Z"“])/).map(t => t.trim()).filter(t => t.length > 20) : [];
+  const plays = data.plays || [];
+  const pSec = p => { const [m, s] = String(p.clock?.displayValue || '0:00').split(':').map(Number); return m * 60 + (s || 0); };
+  const involves = (p, x) => (x.id && (p.participants || []).some(q => q.athlete?.id === x.id)) || (p.text || '').includes(x.name);
+  const rows = [];
+  for (const ha of ['away', 'home']) {
+    const team = abbr(ha);
+    for (const l of window.NhlToi.leftEarly(rep[ha], g.state === 'post')) {
+      const e = espn[team]?.[l.num] || {};
+      const x = { ...l, team, id: e.id, name: e.name || l.name, last: e.last || l.name.split(' ').pop(), goalie: e.goalie ?? l.goalie };
+      x.eject = plays.filter(p => (p.period?.number || 0) <= l.lastPer && (p.text || '').startsWith(x.name) && /Game Misconduct|Match Penalty|Gross Misconduct|Game Ejection/i.test(p.text))
+        .map(p => `${p.period.number === 1 ? '1st' : '2nd'} ${p.clock.displayValue}: ${p.text}`);
+      x.listed = (data.injuries || []).flatMap(t => t.injuries || []).filter(i => (x.id && i.athlete?.id === x.id) || i.athlete?.displayName === x.name)
+        .filter(i => !i.date || i.date.slice(0, 10) >= g.date)
+        .map(i => [i.status, [i.details?.type, i.details?.detail].filter(Boolean).join(', ')].filter(Boolean).join(': '));
+      // Any recap sentence naming him that says he left or was hurt (we already know from the shifts that he left this game).
+      x.recap = recapSentences.filter(t => t.includes(x.last) && /\bleft\b|injur|hurt|did ?n[o'’]t return|not return|exited|helped off|went down|was hit|after (a|taking a|being) hit|following a hit/i.test(t));
+      x.before = plays.filter(p => p.period?.number === l.lastPer && involves(p, x) && pSec(p) >= l.lastShiftEndSec - 150 && pSec(p) <= l.lastShiftEndSec + 5)
+        .map(p => `${p.clock.displayValue} ${p.text}`);
+      rows.push(x);
+    }
+  }
+  const live = g.state === 'in';
+  const p1 = rows.filter(r => r.lastPer === 1), p2 = rows.filter(r => r.lastPer === 2 && !live);
+  const verdict = r => {
+    const intermission = r.lastShiftEndSec >= 1199 ? `<br><span class="dim small">His last shift ended at the end of the ${r.lastPer === 1 ? '1st' : '2nd'} period: he didn't come out after the intermission.</span>` : '';
+    if (r.eject.length) return '<span class="dim">Not covered: ejected, not injured</span>';
+    const hurt = r.listed.length || r.recap.length;
+    if (r.lastPer === 2) return `<span class="dim">${hurt ? 'Injured in the 2nd period' : "Didn't return after the 2nd period"}: not covered by the 1st Period Injury rule</span>${intermission}`;
+    if (hurt) return `<strong>${live ? 'Out so far' : 'Covered'}</strong>: left in the 1st with an injury${live ? '' : " and didn't return"}${intermission}`;
+    if (r.goalie) return `<span class="peak-unsure">Goalie replaced ${r.lastShiftEndSec >= 1199 ? 'after' : 'during'} the 1st: covered only if injured (no injury reported, so it may have been the coach's decision). Confirm.</span>${intermission}`;
+    return `<span class="peak-unsure">Didn't return${live ? ' so far' : ''}, no injury reported yet. Confirm the reason (injury or coach's decision).</span>${intermission}`;
+  };
+  const evidence = r => [
+    ...r.eject.map(t => `<strong>Ejected:</strong> ${esc(t)}`),
+    ...r.listed.map(t => `<strong>ESPN injury list:</strong> ${esc(t)}`),
+    ...r.recap.map(t => `<strong>Recap:</strong> ${esc(t)}`),
+    ...(r.before.length ? [`<span class="dim">Plays involving him before his last shift ended: ${r.before.map(esc).join(' · ')}</span>`] : []),
+  ].join('<br>') || '<span class="dim">No injury, penalty or recap mention found.</span>';
+  const table = list => `<div class="table-wrap-x"><table class="mkt-table props"><thead><tr><th>Player</th><th>Last shift ended</th><th>1st period</th><th>Result</th><th>Why he left</th></tr></thead><tbody>
+    ${list.map(r => `<tr><th>${esc(r.name)} <span class="dim">${esc(r.team)} #${esc(r.num)}${r.goalie ? ' · G' : ''}</span></th>
+      <td>${r.lastPer === 1 ? '1st' : '2nd'} period ${esc(r.lastShiftEnd)} <span class="dim">(${esc(window.NhlToi.mmss(1200 - r.lastShiftEndSec))} left)</span></td>
+      <td>${r.p1Shifts} shift${r.p1Shifts === 1 ? '' : 's'}, ${esc(r.p1Toi)}</td><td class="wrap">${verdict(r)}</td><td class="wrap small">${evidence(r)}</td></tr>`).join('')}</tbody></table></div>`;
+  el.innerHTML = `${title}
+    <p class="dim">From the NHL's official Time On Ice reports (<a href="${esc(rep.urls.away)}" target="_blank" rel="noopener">${esc(abbr('away'))}</a> ·
+      <a href="${esc(rep.urls.home)}" target="_blank" rel="noopener">${esc(abbr('home'))}</a>): players who were on the ice in the 1st period and had no shift after it${live ? ' so far (game in progress)' : ''}.</p>
+    ${p1.length ? table(p1) : `<p class="data-ok">✓ Every player who played in the 1st period came back for the 2nd${live ? ' (so far)' : ''}: no 1st Period Injury cases.</p>`}
+    ${p2.length ? `<details><summary class="dim">Left in the 2nd period and didn't return (${p2.length}): not covered by the 1st Period Injury rule</summary>${table(p2)}</details>` : ''}
+    <p class="hint"><strong>How to read this:</strong> "Last shift ended" is the time on the period clock (time played) when his last shift ended, which is
+      about when he left. <strong>Covered</strong> needs an injury: ESPN's injury list (updated after the game) or the recap saying he was hurt.
+      If nothing is reported yet, the team may announce it later; a healthy scratch mid-game or a benching isn't an injury.
+      Ejections (game misconduct, match penalty) aren't covered.</p>`;
 }
 
 // ---------- routing & events ----------

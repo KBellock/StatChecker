@@ -127,6 +127,16 @@
     }
     out.winner = out.fighters.findIndex(f => f.result === 'W');
     if (out.winner < 0) out.winner = null;
+    // The W/L/D/NC markers decide the outcome. A fight is only a No Contest when both fighters are marked NC: a fighter who
+    // "Could Not Continue" (e.g. an injury in the fight) with the other marked W is a TKO win, not a void. Any other method
+    // wording with a winner, ended inside the distance, is settled as a TKO too.
+    const nc = out.fighters.length === 2 && out.fighters.every(f => f.result === 'NC');
+    const KNOWN = ['KO/TKO', 'Submission', 'Decision', 'Disqualification', 'Draw'];
+    if (nc) { out.method = 'No Contest'; out.exact = out.exact && /no contest/i.test(out.exact) ? out.exact : `No Contest${methodRaw ? ` (${methodRaw})` : ''}`; }
+    else if (out.winner != null && !KNOWN.includes(out.method)) {
+      out.method = 'KO/TKO';
+      out.exact = /^T?KO\b/i.test(methodRaw) ? methodRaw : `TKO (${methodRaw || 'stoppage'})`;
+    }
     out.ok = !!(out.fighters.length === 2 && methodRaw && out.totals);
     return out;
   }

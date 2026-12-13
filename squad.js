@@ -181,11 +181,14 @@
         ${r.games.map(g => opt(g.gameKey, `${g.game}${statKey ? ` · ${cfg.stats.find(s => s.key === statKey).label} ${g.stats[statKey] ?? 0}` : ''}${g.played ? '' : ' · didn\'t play'}`, r.player === g)).join('')}</select>`;
       // Links for double-checking or sharing: the official game book / report and this tool's game page.
       const links = p => (p.links?.length ? `<div class="sq-links">${p.links.filter(l => l.url).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join(' · ')}</div>` : '');
+      // Automatic check against the official numbers (NBA game book), when the page supplies one.
+      const checkNote = p => (!p.check ? '' : p.check.ok ? `<div class="sq-links dim small">✓ matches the ${esc(p.check.source)}</div>`
+        : `<div class="peak-unsure small wrap">⚠ ${esc(p.check.source)} differs: ${p.check.diffs.map(esc).join('; ')}</div>`);
       const statCells = p => allCols.map((c, i) => `<td>${i === 0 && statKey ? '<strong>' : ''}${p.stats[c.key] ?? 0}${i === 0 && statKey ? '</strong>' : ''}</td>`).join('');
       const body = rows.map(r => {
         if (r.player) {
           const p = r.player;
-          return `<tr><th>${esc(p.name)} <span class="dim">${esc(p.team)}</span></th><td class="dim">${r.games ? gamePicker(r) : esc(p.game)}${links(p)}</td><td>${status(p)}</td>${statCells(p)}</tr>`;
+          return `<tr><th>${esc(p.name)} <span class="dim">${esc(p.team)}</span></th><td class="dim">${r.games ? gamePicker(r) : esc(p.game)}${links(p)}${checkNote(p)}</td><td>${status(p)}</td>${statCells(p)}</tr>`;
         }
         if (r.games) {
           const g0 = r.games[0];
@@ -212,7 +215,10 @@
         ? `<p class="${s.label === 'Win' ? 'data-ok' : ''}"><strong>${esc(cfg.stats.find(x => x.key === statKey).label)}: squad total ${s.total}${lineV != null ? ` · ${esc($q('.sq-ou').value === 'over' ? 'Over' : 'Under')} ${lineV}` : ''}
             → ${esc(s.label || 'no line entered')}</strong> <span class="dim">${esc(s.why)}</span></p>`
         : (s.label.startsWith('Void') || s.label.startsWith('Can') ? `<p class="status error">${esc(s.label)}: ${esc(s.why)}</p>` : '');
-      $q('.sq-result').innerHTML = `${verdict}
+      const differs = found.filter(r => r.player.check && !r.player.check.ok);
+      const diffNote = differs.length ? `<div class="data-warn"><strong>The ${esc(differs[0].player.check.source)} has different numbers for ${differs.map(r => esc(r.player.name)).join(', ')}.</strong>
+        The totals here use ESPN's box score; settle on the official numbers (shown under ${differs.length === 1 ? 'that player' : 'each player'}).</div>` : '';
+      $q('.sq-result').innerHTML = `${verdict}${diffNote}
         <div class="table-wrap-x"><table class="mkt-table num props"><thead><tr><th>Player</th><th>Game</th><th>Status</th>${allCols.map(c => `<th>${esc(c.label)}</th>`).join('')}</tr></thead>
           <tbody>${body}<tr class="hl"><th>Squad total (${found.length} of ${rows.filter(r => !r.duplicate).length} players)</th><td></td><td></td>${totals.map(t => `<td><strong>${t}</strong></td>`).join('')}</tr></tbody></table></div>
         <p class="dim small">Under each game: the official ${esc(cfg.officialName || 'game report')} and the game's page in this tool, to double-check or share. Full-game official box score numbers for each player. ${data.games.length} game${data.games.length === 1 ? '' : 's'} searched${byWeek ? ` (${esc(cfg.scopeLabel())})`

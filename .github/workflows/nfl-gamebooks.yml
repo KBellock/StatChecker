@@ -1,5 +1,6 @@
 # Every two hours: collects links to the NFL's official game books (PDFs) from nfl.com into data/nfl-gamebooks.json,
-# and NHL.com game numbers into data/nhl-games.json (used to link the NHL's official game reports).
+# NHL.com game numbers into data/nhl-games.json (used to link the NHL's official game reports), and checks each finished
+# NBA game's official game book against ESPN's numbers into data/nba-checks.json (shown on the NBA page and in squad bets).
 name: Update official game links
 
 on:
@@ -17,7 +18,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,11 +29,16 @@ jobs:
         continue-on-error: true
       - run: node scripts/fetch-nhl-games.mjs
         continue-on-error: true
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund pdfjs-dist@4.10.38
+        continue-on-error: true
+      - run: node scripts/check-nba-gamebooks.mjs
+        continue-on-error: true
+        timeout-minutes: 10
       - name: Commit if changed
         run: |
-          git add data/nfl-gamebooks.json data/nhl-games.json
+          git add data/*.json
           if git diff --cached --quiet; then
-            echo "No new game links."
+            echo "Nothing new."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

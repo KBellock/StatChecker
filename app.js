@@ -33,6 +33,55 @@ function gameBookUrl(g) {
 
 const $ = id => document.getElementById(id);
 
+// ---------- official game book check (data/nba-checks.json) ----------
+// A scheduled job (scripts/check-nba-gamebooks.mjs) compares each finished NBA game's official game book with ESPN's
+// numbers: every player's full-game, half and quarter stats, the score by period and every scoring play's clock.
+let gbChecks = null;
+function loadGbChecks(fresh = false) {
+  if (!HOOPS.nbaLinks) return Promise.resolve({});
+  if (!gbChecks || fresh) gbChecks = fetch('data/nba-checks.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  return gbChecks;
+}
+const GB_STAT = { pts: 'PTS', reb: 'REB', ast: 'AST', fg3: '3PM', stl: 'STL', blk: 'BLK', to: 'TO', fgm: 'FGM', fga: 'FGA', tpa: '3PA',
+  ftm: 'FTM', fta: 'FTA', pf: 'PF', oreb: 'OREB', dreb: 'DREB', played: 'played' };
+const GB_PER = { GAME: 'Full game', H1: '1st half', H2: '2nd half', Q1: 'Q1', Q2: 'Q2', Q3: 'Q3', Q4: 'Q4' };
+// One player's differences as text, e.g. "Full game PTS 20 (ESPN) vs 21 (official)".
+function gbPlayerDiffs(c, name) {
+  return (c?.players || []).filter(d => d.player === name)
+    .map(d => d.stat === 'played' ? `in ESPN's box score but not the official one` : `${GB_PER[d.period] || d.period} ${GB_STAT[d.stat] || d.stat} ${d.espn} (ESPN) vs ${d.book} (official)`);
+}
+function gbCheckHtml(c, g) {
+  const link = `<a href="${esc(c?.book || gameBookUrl(g))}" target="_blank" rel="noopener">official game book</a>`;
+  if (!c || c.status === 'waiting' || c.status === 'error') {
+    const recent = g.date && (Date.now() - new Date(g.date + 'T12:00:00Z')) / 864e5 < 4;
+    return recent ? `<p class="dim small">Automatic check against the ${link}: not done yet. The game book is posted a while after the game and
+      checked every two hours, so it can take until the next morning. Reload the page later to see it.</p>` : '';
+  }
+  const n = c.counts || {};
+  if (c.status === 'match') return `<p class="data-ok">✓ Matches the NBA's ${link}: every player's full-game, half and quarter stats
+    (${n.lines} player lines), the score by period and all ${n.plays} scoring plays with their game clocks.</p>`;
+  const byPlayer = {};
+  for (const d of c.players) (byPlayer[`${d.player}|${d.team}`] ??= []).push(d);
+  const items = [
+    ...c.periods.map(d => `<li>Score by period, ${esc(d.team)}: ESPN ${esc(d.espn)} vs <strong>${esc(d.book)}</strong> official</li>`),
+    ...Object.entries(byPlayer).map(([k, ds]) => { const [name, team] = k.split('|'); return `<li>${esc(name)} <span class="dim">${esc(team)}</span>: ${ds.map(d => d.stat === 'played'
+      ? 'in ESPN\'s box score but not listed in the official one' : `${esc(GB_PER[d.period] || d.period)} ${esc(GB_STAT[d.stat] || d.stat)} ${esc(d.espn)} (ESPN) vs <strong>${esc(d.book)}</strong> official`).join('; ')}</li>`; }),
+    ...c.plays.map(d => `<li>${esc(d.period)} score ${esc(d.score)} (away-home): ${d.espn == null ? 'not in ESPN\'s play-by-play' : `ESPN clock ${esc(d.espn)} vs <strong>${esc(d.book)}</strong> official`}
+      <span class="dim">${esc(d.text || '')}</span></li>`),
+  ];
+  return `<div class="data-warn"><strong>ESPN's numbers differ from the NBA's ${link} in ${items.length} place${items.length === 1 ? '' : 's'}.</strong>
+    Settle these on the official numbers; everything else matches (${n.lines} player lines, ${n.plays} scoring plays checked).
+    <ul>${items.join('')}</ul><span class="dim">Usually an official stat correction ESPN hasn't picked up yet, or a play logged differently.
+    Quarter and half numbers on this page come from ESPN's play-by-play.</span></div>`;
+}
+async function renderGbCheck() {
+  const el = $('gb-check'); if (!el) return;
+  const g = state.game;
+  if (!HOOPS.nbaLinks || g?.state !== 'post') { el.innerHTML = ''; return; }
+  const c = (await loadGbChecks())[g.id];
+  if (state.game?.id === g.id) el.innerHTML = gbCheckHtml(c, g);
+}
+
 // If the dark-mode logo doesn't exist, retry with the regular one; if that fails too, hide the logo.
 const LOGO_FALLBACK = "if(this.previousElementSibling){this.previousElementSibling.remove();this.src=this.src}else{this.parentNode.remove()}";
 // Team logo from ESPN, with ESPN's dark-mode version when the computer is in dark mode. Hidden if it fails to load.
@@ -265,6 +314,7 @@ async function loadPlayByPlay(gameId, firstLoad = false) {
     };
     renderGameHeader();
     if (firstLoad) renderScopeOptions();
+    renderGbCheck();
 
     const tricodeById = { [state.game.away.id]: state.game.away.tricode, [state.game.home.id]: state.game.home.tricode };
     const nameById = {};
@@ -757,7 +807,7 @@ if (window.SquadCheck && HOOPS.squads && $('squad')) {
     load: async date => {
       const sb = await getJson(`${API}/scoreboard?dates=${date.replaceAll('-', '')}${HOOPS.scoreboardParams}`);
       const evs = (sb.events || []).filter(e => e.status?.type?.state !== 'pre');
-      const sums = await window.SquadCheck.fetchAll(evs.map(e => `${API}/summary?event=${e.id}`), getJson);
+      const [sums, checks] = await Promise.all([window.SquadCheck.fetchAll(evs.map(e => `${API}/summary?event=${e.id}`), getJson), loadGbChecks(true)]);
       const players = [], games = [];
       evs.forEach((e, i) => {
         if (!sums[i]) return;
@@ -767,7 +817,12 @@ if (window.SquadCheck && HOOPS.squads && $('squad')) {
         const side = ha => ({ tricode: e.competitions[0].competitors.find(c => c.homeAway === ha)?.team?.abbreviation });
         const links = [{ label: 'Official game book', url: gameBookUrl({ date: etDateString(new Date(e.date)), away: side('away'), home: side('home') }) },
           { label: 'Game page', url: `${location.pathname}#game=${e.id}` }];
-        for (const p of mk.players('GAME')) players.push({ name: p.name, team: p.team, game: e.shortName, gameState: st, played: p.played, reason: p.reason, links,
+        const c = checks[e.id];
+        // Official game book check: ✓ when it matches, the differences when it doesn't (full-game numbers only).
+        const check = p => (!c || (c.status !== 'match' && c.status !== 'diff') ? null
+          : { ok: !gbPlayerDiffs({ players: c.players.filter(d => d.period === 'GAME') }, p.name).length,
+            diffs: gbPlayerDiffs({ players: c.players.filter(d => d.period === 'GAME') }, p.name), source: 'official game book' });
+        for (const p of mk.players('GAME')) players.push({ name: p.name, team: p.team, game: e.shortName, gameState: st, played: p.played, reason: p.reason, links, check: check(p),
           stats: { pts: p.pts, reb: p.reb, ast: p.ast, fg3: p.fg3, stl: p.stl, blk: p.blk, to: p.to, pr: p.pr, pa: p.pa, ra: p.ra, pra: p.pra, sb: p.sb } });
       });
       return { players, games };

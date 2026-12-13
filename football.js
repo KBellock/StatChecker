@@ -738,6 +738,7 @@ function renderDrives() {
   const result = $('result-filter').value;
   const showPlays = $('show-plays').checked;
   const drives = g.drives.filter(d => (!team || d.team === team) && (!result || d.result.label === result));
+  if ($('drive-latest')?.checked) drives.reverse();   // "Latest first": most recent drive at the top
 
   // Per-team result summary
   const tally = {};
@@ -847,7 +848,11 @@ $('back-btn').addEventListener('click', () => {
   history.pushState(null, '', location.pathname + (state.current ? weekHash(state.season, state.current.seasontype, state.current.week) : ''));
   route();
 });
-for (const id of ['drive-team', 'result-filter', 'show-plays']) $(id).addEventListener('change', () => state.game && renderDrives());
+if ($('drive-latest')) {
+  $('drive-latest').checked = localStorage.getItem('drive-latest') === '1';
+  $('drive-latest').addEventListener('change', () => localStorage.setItem('drive-latest', $('drive-latest').checked ? '1' : '0'));
+}
+for (const id of ['drive-team', 'result-filter', 'show-plays', 'drive-latest']) $(id)?.addEventListener('change', () => state.game && renderDrives());
 $('refresh-btn').addEventListener('click', () => state.game && loadGame(state.game.id, false));
 window.addEventListener('popstate', route);
 

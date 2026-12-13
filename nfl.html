@@ -16,7 +16,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=20261210h">
+  <link rel="stylesheet" href="styles.css?v=20261213b">
 </head>
 <body>
   <header class="site-header">
@@ -94,9 +94,10 @@
           <label>Team <select id="drive-team"></select></label>
           <label>Result <select id="result-filter"></select></label>
           <label class="check"><input type="checkbox" id="show-plays"> Show plays</label>
+          <label class="check latest-toggle" title="Show the most recent drives at the top"><input type="checkbox" id="drive-latest"> Latest first</label>
         </div>
         <p class="hint"><strong>Team</strong> shows one team's drives; <strong>Result</strong> shows only drives that ended a certain way (e.g. touchdowns or
-          punts). <strong>Show plays</strong> lists every play inside each drive. Each drive card shows the result, start, plays, yards and time, then each
+          punts). <strong>Show plays</strong> lists every play inside each drive. <strong>Latest first</strong> (right) puts the most recent drive at the top. Each drive card shows the result, start, plays, yards and time, then each
           player's passing, rushing and receiving on that drive. Click "Drive results" to fold this section away.</p>
         <div id="data-check"></div>
         <div id="summary"></div>
@@ -118,7 +119,7 @@
   <script src="recap-injuries.js?v=20261208n"></script>
   <script src="autorefresh.js?v=20261209e"></script>
   <script src="squad.js?v=20261213a"></script>
-  <script src="football.js?v=20261210h"></script>
+  <script src="football.js?v=20261213a"></script>
   <script src="help.js?v=20261209e"></script>
 </body>
 </html>

@@ -308,3 +308,8 @@ a.btn-link:hover { transform: translateY(-1px); filter: brightness(1.08); }
 @keyframes ar-pulse { 50% { opacity: .35; } }
 .sq-links { font-size: .8rem; margin-top: 3px; white-space: normal; }
 .sq-links a { color: var(--accent); }
+
+/* "Latest first" toggle, on the right of the field goal list / drive filters */
+.latest-bar { display: flex; justify-content: flex-end; margin: 4px 0 6px; }
+.latest-toggle { display: flex; align-items: center; gap: 6px; font-size: .9rem; cursor: pointer; white-space: nowrap; }
+.drive-filters .latest-toggle { margin-left: auto; }

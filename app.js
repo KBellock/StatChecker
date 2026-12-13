@@ -377,6 +377,7 @@ function scopedList() {
 }
 
 function renderTable(highlight) {
+  state.hl = highlight;
   const scope = $('scope-select').value;
   const rows = scopedList().map(fg => {
     const num = scope ? fg.teamN : fg.n;
@@ -392,6 +393,8 @@ function renderTable(highlight) {
       <td>${esc(fg.scoreAway)}–${esc(fg.scoreHome)}</td>
     </tr>`;
   });
+  // "Latest first": most recent field goal at the top (numbers stay the game order).
+  if ($('fg-latest')?.checked) rows.reverse();
   $('fg-rows').innerHTML = rows.join('');
 }
 
@@ -786,6 +789,15 @@ function renderLightningTable() {
       return `<tr><th>${r.label}</th><td>${yn(ps.some(p => p.three))}</td><td>${yn(a > 0 && h > 0)}</td><td><strong>${esc(res)}</strong></td><td>${a + h}</td><td>${a}</td><td>${h}</td>
         <td class="dim wrap">${ps.map(p => `${esc(p.clock)} ${esc(p.team)} ${p.three ? '3PT' : p.ft ? 'FT' : '2PT'}`).join(', ')}</td></tr>`;
     }).join('')}</tbody></table></div>`;
+}
+
+// ---------- "Latest first" toggle for the field goal list (remembered) ----------
+if ($('fg-latest')) {
+  $('fg-latest').checked = localStorage.getItem('fg-latest') === '1';
+  $('fg-latest').addEventListener('change', () => {
+    localStorage.setItem('fg-latest', $('fg-latest').checked ? '1' : '0');
+    if (state.game) renderTable(state.hl);
+  });
 }
 
 // ---------- auto-refresh (autorefresh.js) ----------

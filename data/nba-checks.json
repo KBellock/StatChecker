@@ -1,0 +1,1211 @@
+{
+ "401909456": {
+  "date": "2026-12-11",
+  "game": "SA @ BOS",
+  "book": "https://statsdmz.nba.com/pdfs/20261211/20261211_SASBOS_book.pdf",
+  "status": "diff",
+  "counts": {
+   "lines": 138,
+   "plays": 86
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "H2",
+    "player": "Victor Wembanyama",
+    "team": "SA",
+    "stat": "stl",
+    "espn": 0,
+    "book": 1
+   },
+   {
+    "period": "H2",
+    "player": "Dylan Harper",
+    "team": "SA",
+    "stat": "stl",
+    "espn": 1,
+    "book": 0
+   },
+   {
+    "period": "H2",
+    "player": "Ja'Kobi Gillespie",
+    "team": "",
+    "stat": "fga",
+    "espn": 0,
+    "book": 1,
+    "missing": true
+   },
+   {
+    "period": "Q4",
+    "player": "Victor Wembanyama",
+    "team": "SA",
+    "stat": "stl",
+    "espn": 0,
+    "book": 1
+   },
+   {
+    "period": "Q4",
+    "player": "Dylan Harper",
+    "team": "SA",
+    "stat": "stl",
+    "espn": 1,
+    "book": 0
+   },
+   {
+    "period": "Q4",
+    "player": "Ja'Kobi Gillespie",
+    "team": "",
+    "stat": "fga",
+    "espn": 0,
+    "book": 1,
+    "missing": true
+   }
+  ],
+  "plays": []
+ },
+ "401910090": {
+  "date": "2026-12-12",
+  "game": "MIL @ MEM",
+  "book": "https://statsdmz.nba.com/pdfs/20261212/20261212_MILMEM_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 159,
+   "plays": 114
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401910091": {
+  "date": "2026-12-12",
+  "game": "CHA @ WSH",
+  "book": "https://statsdmz.nba.com/pdfs/20261212/20261212_CHAWAS_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 133,
+   "plays": 95
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401910092": {
+  "date": "2026-12-12",
+  "game": "ORL @ PHI",
+  "book": "https://statsdmz.nba.com/pdfs/20261212/20261212_ORLPHI_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 149,
+   "plays": 121
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401910093": {
+  "date": "2026-12-12",
+  "game": "GS @ CLE",
+  "book": "https://statsdmz.nba.com/pdfs/20261212/20261212_GSWCLE_book.pdf",
+  "status": "diff",
+  "counts": {
+   "lines": 145,
+   "plays": 115
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "GAME",
+    "player": "Charles Bassey",
+    "team": "GS",
+    "stat": "reb",
+    "espn": 7,
+    "book": 8
+   },
+   {
+    "period": "GAME",
+    "player": "Charles Bassey",
+    "team": "GS",
+    "stat": "dreb",
+    "espn": 6,
+    "book": 7
+   },
+   {
+    "period": "GAME",
+    "player": "De'Anthony Melton",
+    "team": "GS",
+    "stat": "reb",
+    "espn": 3,
+    "book": 2
+   },
+   {
+    "period": "GAME",
+    "player": "De'Anthony Melton",
+    "team": "GS",
+    "stat": "dreb",
+    "espn": 3,
+    "book": 2
+   },
+   {
+    "period": "GAME",
+    "player": "Sam Merrill",
+    "team": "CLE",
+    "stat": "fga",
+    "espn": 7,
+    "book": 8
+   },
+   {
+    "period": "GAME",
+    "player": "Sam Merrill",
+    "team": "CLE",
+    "stat": "tpa",
+    "espn": 4,
+    "book": 5
+   },
+   {
+    "period": "GAME",
+    "player": "Peyton Watson",
+    "team": "CLE",
+    "stat": "fga",
+    "espn": 8,
+    "book": 7
+   },
+   {
+    "period": "GAME",
+    "player": "Peyton Watson",
+    "team": "CLE",
+    "stat": "tpa",
+    "espn": 5,
+    "book": 4
+   },
+   {
+    "period": "H1",
+    "player": "Charles Bassey",
+    "team": "GS",
+    "stat": "reb",
+    "espn": 4,
+    "book": 5
+   },
+   {
+    "period": "H1",
+    "player": "De'Anthony Melton",
+    "team": "GS",
+    "stat": "reb",
+    "espn": 1,
+    "book": 0
+   },
+   {
+    "period": "H2",
+    "player": "Sam Merrill",
+    "team": "CLE",
+    "stat": "fga",
+    "espn": 4,
+    "book": 5
+   },
+   {
+    "period": "H2",
+    "player": "Sam Merrill",
+    "team": "CLE",
+    "stat": "tpa",
+    "espn": 2,
+    "book": 3
+   },
+   {
+    "period": "H2",
+    "player": "Peyton Watson",
+    "team": "CLE",
+    "stat": "fga",
+    "espn": 5,
+    "book": 4
+   },
+   {
+    "period": "H2",
+    "player": "Peyton Watson",
+    "team": "CLE",
+    "stat": "tpa",
+    "espn": 2,
+    "book": 1
+   },
+   {
+    "period": "Q2",
+    "player": "Charles Bassey",
+    "team": "GS",
+    "stat": "reb",
+    "espn": 3,
+    "book": 4
+   },
+   {
+    "period": "Q2",
+    "player": "De'Anthony Melton",
+    "team": "GS",
+    "stat": "reb",
+    "espn": 1,
+    "book": 0
+   },
+   {
+    "period": "Q3",
+    "player": "Sam Merrill",
+    "team": "CLE",
+    "stat": "fga",
+    "espn": 1,
+    "book": 2
+   },
+   {
+    "period": "Q3",
+    "player": "Sam Merrill",
+    "team": "CLE",
+    "stat": "tpa",
+    "espn": 0,
+    "book": 1
+   },
+   {
+    "period": "Q3",
+    "player": "Peyton Watson",
+    "team": "CLE",
+    "stat": "fga",
+    "espn": 3,
+    "book": 2
+   },
+   {
+    "period": "Q3",
+    "player": "Peyton Watson",
+    "team": "CLE",
+    "stat": "tpa",
+    "espn": 2,
+    "book": 1
+   }
+  ],
+  "plays": [
+   {
+    "period": "Q2",
+    "score": "51-55",
+    "book": ":18.4",
+    "espn": null,
+    "text": ":18.4"
+   },
+   {
+    "period": "Q2",
+    "score": "51-57",
+    "book": ":00.0",
+    "espn": null,
+    "text": ":00.0 E.Mobley Alley Oop Layup (J.Harden)"
+   }
+  ]
+ },
+ "401910094": {
+  "date": "2026-12-12",
+  "game": "NY @ MIA",
+  "book": "https://statsdmz.nba.com/pdfs/20261212/20261212_NYKMIA_book.pdf",
+  "status": "diff",
+  "counts": {
+   "lines": 144,
+   "plays": 99
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "GAME",
+    "player": "Landry Shamet",
+    "team": "NY",
+    "stat": "fga",
+    "espn": 8,
+    "book": 9
+   },
+   {
+    "period": "GAME",
+    "player": "Giannis Antetokounmpo",
+    "team": "MIA",
+    "stat": "reb",
+    "espn": 16,
+    "book": 17
+   },
+   {
+    "period": "GAME",
+    "player": "Giannis Antetokounmpo",
+    "team": "MIA",
+    "stat": "fga",
+    "espn": 18,
+    "book": 19
+   },
+   {
+    "period": "GAME",
+    "player": "Giannis Antetokounmpo",
+    "team": "MIA",
+    "stat": "oreb",
+    "espn": 8,
+    "book": 9
+   },
+   {
+    "period": "GAME",
+    "player": "Bam Adebayo",
+    "team": "MIA",
+    "stat": "blk",
+    "espn": 1,
+    "book": 0
+   },
+   {
+    "period": "GAME",
+    "player": "Klay Thompson",
+    "team": "MIA",
+    "stat": "blk",
+    "espn": 1,
+    "book": 2
+   },
+   {
+    "period": "H1",
+    "player": "Landry Shamet",
+    "team": "NY",
+    "stat": "fga",
+    "espn": 5,
+    "book": 6
+   },
+   {
+    "period": "H2",
+    "player": "Giannis Antetokounmpo",
+    "team": "MIA",
+    "stat": "reb",
+    "espn": 10,
+    "book": 11
+   },
+   {
+    "period": "H2",
+    "player": "Giannis Antetokounmpo",
+    "team": "MIA",
+    "stat": "fga",
+    "espn": 11,
+    "book": 12
+   },
+   {
+    "period": "H2",
+    "player": "Bam Adebayo",
+    "team": "MIA",
+    "stat": "blk",
+    "espn": 1,
+    "book": 0
+   },
+   {
+    "period": "H2",
+    "player": "Klay Thompson",
+    "team": "MIA",
+    "stat": "blk",
+    "espn": 0,
+    "book": 1
+   },
+   {
+    "period": "Q1",
+    "player": "Landry Shamet",
+    "team": "NY",
+    "stat": "fga",
+    "espn": 3,
+    "book": 4
+   },
+   {
+    "period": "Q3",
+    "player": "Bam Adebayo",
+    "team": "MIA",
+    "stat": "blk",
+    "espn": 1,
+    "book": 0
+   },
+   {
+    "period": "Q3",
+    "player": "Klay Thompson",
+    "team": "MIA",
+    "stat": "blk",
+    "espn": 0,
+    "book": 1
+   },
+   {
+    "period": "Q4",
+    "player": "Giannis Antetokounmpo",
+    "team": "MIA",
+    "stat": "reb",
+    "espn": 5,
+    "book": 6
+   },
+   {
+    "period": "Q4",
+    "player": "Giannis Antetokounmpo",
+    "team": "MIA",
+    "stat": "fga",
+    "espn": 6,
+    "book": 7
+   }
+  ],
+  "plays": []
+ },
+ "401910095": {
+  "date": "2026-12-12",
+  "game": "MIN @ PHX",
+  "book": "https://statsdmz.nba.com/pdfs/20261212/20261212_MINPHX_book.pdf",
+  "status": "diff",
+  "counts": {
+   "lines": 140,
+   "plays": 131
+  },
+  "periods": [],
+  "players": [],
+  "plays": [
+   {
+    "period": "Q2",
+    "score": "71-48",
+    "book": ":00.0",
+    "espn": null,
+    "text": ":00.0"
+   }
+  ]
+ },
+ "401910096": {
+  "date": "2026-12-12",
+  "game": "DEN @ UTAH",
+  "book": "https://statsdmz.nba.com/pdfs/20261212/20261212_DENUTA_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 159,
+   "plays": 136
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401910097": {
+  "date": "2026-12-12",
+  "game": "ATL @ POR",
+  "book": "https://statsdmz.nba.com/pdfs/20261212/20261212_ATLPOR_book.pdf",
+  "status": "diff",
+  "counts": {
+   "lines": 126,
+   "plays": 115
+  },
+  "periods": [],
+  "players": [],
+  "plays": [
+   {
+    "period": "Q2",
+    "score": "41-49",
+    "book": "05:57",
+    "espn": null,
+    "text": "05:57"
+   },
+   {
+    "period": "Q2",
+    "score": "44-49",
+    "book": "05:20",
+    "espn": null,
+    "text": "05:20"
+   }
+  ]
+ },
+ "401937079": {
+  "date": "2026-12-08",
+  "game": "BOS @ ATL",
+  "book": "https://statsdmz.nba.com/pdfs/20261208/20261208_BOSATL_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 125,
+   "plays": 109
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401937080": {
+  "date": "2026-12-08",
+  "game": "SA @ MEM",
+  "book": "https://statsdmz.nba.com/pdfs/20261208/20261208_SASMEM_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 158,
+   "plays": 107
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401937096": {
+  "date": "2026-12-06",
+  "game": "PHX @ HOU",
+  "book": "https://statsdmz.nba.com/pdfs/20261206/20261206_PHXHOU_book.pdf",
+  "status": "diff",
+  "counts": {
+   "lines": 150,
+   "plays": 128
+  },
+  "periods": [],
+  "players": [],
+  "plays": [
+   {
+    "period": "Q2",
+    "score": "43-60",
+    "book": "03:04",
+    "espn": null,
+    "text": "03:04"
+   }
+  ]
+ },
+ "401937097": {
+  "date": "2026-12-06",
+  "game": "MIL @ UTAH",
+  "book": "https://statsdmz.nba.com/pdfs/20261206/20261206_MILUTA_book.pdf",
+  "status": "diff",
+  "counts": {
+   "lines": 154,
+   "plays": 132
+  },
+  "periods": [],
+  "players": [],
+  "plays": [
+   {
+    "period": "Q4",
+    "score": "93-107",
+    "book": "06:45",
+    "espn": null,
+    "text": "06:45 K.George Technical Free Throw 1 of 1"
+   }
+  ]
+ },
+ "401937098": {
+  "date": "2026-12-06",
+  "game": "ORL @ CLE",
+  "book": "https://statsdmz.nba.com/pdfs/20261206/20261206_ORLCLE_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 149,
+   "plays": 118
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401937099": {
+  "date": "2026-12-06",
+  "game": "WSH @ NY",
+  "book": "https://statsdmz.nba.com/pdfs/20261206/20261206_WASNYK_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 133,
+   "plays": 120
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401937100": {
+  "date": "2026-12-06",
+  "game": "LAC @ MIN",
+  "book": "https://statsdmz.nba.com/pdfs/20261206/20261206_LACMIN_book.pdf",
+  "status": "diff",
+  "counts": {
+   "lines": 133,
+   "plays": 117
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "H1",
+    "player": "Brook Lopez",
+    "team": "LAC",
+    "stat": "stl",
+    "espn": 0,
+    "book": 1
+   },
+   {
+    "period": "H1",
+    "player": "Darius Garland",
+    "team": "LAC",
+    "stat": "reb",
+    "espn": 1,
+    "book": 0
+   },
+   {
+    "period": "H1",
+    "player": "Joan Beringer",
+    "team": "MIN",
+    "stat": "reb",
+    "espn": 4,
+    "book": 5
+   },
+   {
+    "period": "H1",
+    "player": "Joan Beringer",
+    "team": "MIN",
+    "stat": "to",
+    "espn": 1,
+    "book": 2
+   },
+   {
+    "period": "Q2",
+    "player": "Brook Lopez",
+    "team": "LAC",
+    "stat": "stl",
+    "espn": 0,
+    "book": 1
+   },
+   {
+    "period": "Q2",
+    "player": "Darius Garland",
+    "team": "LAC",
+    "stat": "reb",
+    "espn": 1,
+    "book": 0
+   },
+   {
+    "period": "Q2",
+    "player": "Joan Beringer",
+    "team": "MIN",
+    "stat": "reb",
+    "espn": 3,
+    "book": 4
+   },
+   {
+    "period": "Q2",
+    "player": "Joan Beringer",
+    "team": "MIN",
+    "stat": "to",
+    "espn": 1,
+    "book": 2
+   }
+  ],
+  "plays": []
+ },
+ "401937101": {
+  "date": "2026-12-06",
+  "game": "LAL @ OKC",
+  "book": "https://statsdmz.nba.com/pdfs/20261206/20261206_LALOKC_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 139,
+   "plays": 116
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401937102": {
+  "date": "2026-12-06",
+  "game": "SAC @ DEN",
+  "book": "https://statsdmz.nba.com/pdfs/20261206/20261206_SACDEN_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 144,
+   "plays": 108
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401937103": {
+  "date": "2026-12-07",
+  "game": "MIA @ IND",
+  "book": "https://statsdmz.nba.com/pdfs/20261207/20261207_MIAIND_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 154,
+   "plays": 131
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401937104": {
+  "date": "2026-12-07",
+  "game": "CHA @ TOR",
+  "book": "https://statsdmz.nba.com/pdfs/20261207/20261207_CHATOR_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 139,
+   "plays": 129
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401937105": {
+  "date": "2026-12-07",
+  "game": "BKN @ CHI",
+  "book": "https://statsdmz.nba.com/pdfs/20261207/20261207_BKNCHI_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 159,
+   "plays": 106
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401937106": {
+  "date": "2026-12-07",
+  "game": "GS @ NO",
+  "book": "https://statsdmz.nba.com/pdfs/20261207/20261207_GSWNOP_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 154,
+   "plays": 130
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401937107": {
+  "date": "2026-12-10",
+  "game": "NY @ CHA",
+  "book": "https://statsdmz.nba.com/pdfs/20261210/20261210_NYKCHA_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 145,
+   "plays": 114
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401937108": {
+  "date": "2026-12-10",
+  "game": "CHI @ ORL",
+  "book": "https://statsdmz.nba.com/pdfs/20261210/20261210_CHIORL_book.pdf",
+  "status": "diff",
+  "counts": {
+   "lines": 139,
+   "plays": 110
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "H2",
+    "player": "Wendell Carter Jr.",
+    "team": "ORL",
+    "stat": "blk",
+    "espn": 2,
+    "book": 1
+   },
+   {
+    "period": "Q3",
+    "player": "Wendell Carter Jr.",
+    "team": "ORL",
+    "stat": "blk",
+    "espn": 1,
+    "book": 0
+   }
+  ],
+  "plays": []
+ },
+ "401937109": {
+  "date": "2026-12-10",
+  "game": "IND @ WSH",
+  "book": "https://statsdmz.nba.com/pdfs/20261210/20261210_INDWAS_book.pdf",
+  "status": "diff",
+  "counts": {
+   "lines": 133,
+   "plays": 103
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "H2",
+    "player": "Andrew Nembhard",
+    "team": "IND",
+    "stat": "reb",
+    "espn": 3,
+    "book": 4
+   },
+   {
+    "period": "H2",
+    "player": "Tyrese Haliburton",
+    "team": "IND",
+    "stat": "fga",
+    "espn": 9,
+    "book": 10
+   },
+   {
+    "period": "H2",
+    "player": "Kyshawn George",
+    "team": "WSH",
+    "stat": "ast",
+    "espn": 0,
+    "book": 1
+   },
+   {
+    "period": "H2",
+    "player": "Anthony Davis",
+    "team": "WSH",
+    "stat": "ast",
+    "espn": 6,
+    "book": 5
+   },
+   {
+    "period": "Q4",
+    "player": "Andrew Nembhard",
+    "team": "IND",
+    "stat": "reb",
+    "espn": 1,
+    "book": 2
+   },
+   {
+    "period": "Q4",
+    "player": "Tyrese Haliburton",
+    "team": "IND",
+    "stat": "fga",
+    "espn": 4,
+    "book": 5
+   },
+   {
+    "period": "Q4",
+    "player": "Kyshawn George",
+    "team": "WSH",
+    "stat": "ast",
+    "espn": 0,
+    "book": 1
+   },
+   {
+    "period": "Q4",
+    "player": "Anthony Davis",
+    "team": "WSH",
+    "stat": "ast",
+    "espn": 2,
+    "book": 1
+   }
+  ],
+  "plays": []
+ },
+ "401937110": {
+  "date": "2026-12-10",
+  "game": "NO @ BKN",
+  "book": "https://statsdmz.nba.com/pdfs/20261210/20261210_NOPBKN_book.pdf",
+  "status": "diff",
+  "counts": {
+   "lines": 123,
+   "plays": 123
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "Q3",
+    "player": "Josh Minott",
+    "team": "",
+    "stat": "stl",
+    "espn": 0,
+    "book": 1,
+    "missing": true
+   },
+   {
+    "period": "Q3",
+    "player": "Josh Minott",
+    "team": "",
+    "stat": "to",
+    "espn": 0,
+    "book": 1,
+    "missing": true
+   }
+  ],
+  "plays": [
+   {
+    "period": "Q4",
+    "score": "110-108",
+    "book": "04:06",
+    "espn": null,
+    "text": "04:06"
+   },
+   {
+    "period": "Q4",
+    "score": "110-111",
+    "book": "03:06",
+    "espn": null,
+    "text": "03:06 M.BrownJr. 25' 3PT Pullup Shot"
+   },
+   {
+    "period": "Q4",
+    "score": "112-111",
+    "book": "02:48",
+    "espn": null,
+    "text": "02:48"
+   },
+   {
+    "period": "Q4",
+    "score": "113-111",
+    "book": "02:48",
+    "espn": null,
+    "text": "02:48"
+   },
+   {
+    "period": "Q4",
+    "score": "113-114",
+    "book": "02:21",
+    "espn": null,
+    "text": "02:21 D.Wolf 25' 3PT Step Back Shot"
+   },
+   {
+    "period": "Q4",
+    "score": "113-116",
+    "book": "01:29",
+    "espn": null,
+    "text": "01:29 J.Randle Driving Layup"
+   },
+   {
+    "period": "Q4",
+    "score": "113-118",
+    "book": ":52.5",
+    "espn": null,
+    "text": ":52.5 J.Randle 15' Step Back Shot"
+   },
+   {
+    "period": "Q4",
+    "score": "113-119",
+    "book": ":12.0",
+    "espn": null,
+    "text": ":12.0 D.Wolf Free Throw 1 of 2"
+   },
+   {
+    "period": "Q4",
+    "score": "113-120",
+    "book": ":12.0",
+    "espn": null,
+    "text": ":12.0 D.Wolf Free Throw 2 of 2"
+   },
+   {
+    "period": "Q4",
+    "score": "116-120",
+    "book": ":09.5",
+    "espn": null,
+    "text": ":09.5"
+   },
+   {
+    "period": "Q4",
+    "score": "116-121",
+    "book": ":08.2",
+    "espn": null,
+    "text": ":08.2 D.Wolf Free Throw 2 of 2"
+   }
+  ]
+ },
+ "401937111": {
+  "date": "2026-12-10",
+  "game": "CLE @ MIA",
+  "book": "https://statsdmz.nba.com/pdfs/20261210/20261210_CLEMIA_book.pdf",
+  "status": "diff",
+  "counts": {
+   "lines": 151,
+   "plays": 116
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "H1",
+    "player": "Sam Merrill",
+    "team": "CLE",
+    "stat": "tpa",
+    "espn": 2,
+    "book": 3
+   },
+   {
+    "period": "Q1",
+    "player": "Sam Merrill",
+    "team": "CLE",
+    "stat": "tpa",
+    "espn": 1,
+    "book": 2
+   }
+  ],
+  "plays": []
+ },
+ "401937112": {
+  "date": "2026-12-10",
+  "game": "TOR @ MIL",
+  "book": "https://statsdmz.nba.com/pdfs/20261210/20261210_TORMIL_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 139,
+   "plays": 130
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401937113": {
+  "date": "2026-12-10",
+  "game": "OKC @ PHX",
+  "book": "https://statsdmz.nba.com/pdfs/20261210/20261210_OKCPHX_book.pdf",
+  "status": "diff",
+  "counts": {
+   "lines": 147,
+   "plays": 121
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "H2",
+    "player": "Miles Bridges",
+    "team": "PHX",
+    "stat": "fga",
+    "espn": 4,
+    "book": 5
+   },
+   {
+    "period": "H2",
+    "player": "Miles Bridges",
+    "team": "PHX",
+    "stat": "tpa",
+    "espn": 3,
+    "book": 4
+   },
+   {
+    "period": "H2",
+    "player": "Collin Gillespie",
+    "team": "PHX",
+    "stat": "fga",
+    "espn": 1,
+    "book": 0
+   },
+   {
+    "period": "H2",
+    "player": "Collin Gillespie",
+    "team": "PHX",
+    "stat": "tpa",
+    "espn": 1,
+    "book": 0
+   },
+   {
+    "period": "Q3",
+    "player": "Miles Bridges",
+    "team": "PHX",
+    "stat": "fga",
+    "espn": 3,
+    "book": 4
+   },
+   {
+    "period": "Q3",
+    "player": "Miles Bridges",
+    "team": "PHX",
+    "stat": "tpa",
+    "espn": 2,
+    "book": 3
+   },
+   {
+    "period": "Q3",
+    "player": "Collin Gillespie",
+    "team": "PHX",
+    "stat": "fga",
+    "espn": 1,
+    "book": 0
+   },
+   {
+    "period": "Q3",
+    "player": "Collin Gillespie",
+    "team": "PHX",
+    "stat": "tpa",
+    "espn": 1,
+    "book": 0
+   }
+  ],
+  "plays": []
+ },
+ "401937114": {
+  "date": "2026-12-10",
+  "game": "DEN @ GS",
+  "book": "https://statsdmz.nba.com/pdfs/20261210/20261210_DENGSW_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 154,
+   "plays": 130
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401937115": {
+  "date": "2026-12-10",
+  "game": "UTAH @ LAL",
+  "book": "https://statsdmz.nba.com/pdfs/20261210/20261210_UTALAL_book.pdf",
+  "status": "diff",
+  "counts": {
+   "lines": 136,
+   "plays": 131
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "H2",
+    "player": "Jusuf Nurkic",
+    "team": "UTAH",
+    "stat": "to",
+    "espn": 6,
+    "book": 5
+   },
+   {
+    "period": "H2",
+    "player": "Keyonte George",
+    "team": "UTAH",
+    "stat": "to",
+    "espn": 2,
+    "book": 3
+   },
+   {
+    "period": "Q3",
+    "player": "Jusuf Nurkic",
+    "team": "UTAH",
+    "stat": "to",
+    "espn": 4,
+    "book": 3
+   },
+   {
+    "period": "Q3",
+    "player": "Keyonte George",
+    "team": "UTAH",
+    "stat": "to",
+    "espn": 1,
+    "book": 2
+   }
+  ],
+  "plays": []
+ },
+ "401937116": {
+  "date": "2026-12-10",
+  "game": "MIN @ SAC",
+  "book": "https://statsdmz.nba.com/pdfs/20261210/20261210_MINSAC_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 131,
+   "plays": 119
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401937117": {
+  "date": "2026-12-10",
+  "game": "HOU @ LAC",
+  "book": "https://statsdmz.nba.com/pdfs/20261210/20261210_HOULAC_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 155,
+   "plays": 127
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401938680": {
+  "date": "2026-12-10",
+  "game": "DET @ PHI",
+  "book": "https://statsdmz.nba.com/pdfs/20261210/20261210_DETPHI_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 141,
+   "plays": 110
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ },
+ "401938765": {
+  "date": "2026-12-10",
+  "game": "POR @ DAL",
+  "book": "https://statsdmz.nba.com/pdfs/20261210/20261210_PORDAL_book.pdf",
+  "status": "match",
+  "counts": {
+   "lines": 150,
+   "plays": 119
+  },
+  "periods": [],
+  "players": [],
+  "plays": []
+ }
+}

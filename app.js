@@ -174,6 +174,13 @@ function renderGames() {
 // ESPN: …/gameId/401937096   nba.com: …/game/phx-vs-hou-0022601205
 async function resolveLink(text) {
   const espn = /gameId[/=](\d+)/.exec(text) || /^\s*(\d{9})\s*$/.exec(text);
+  // NCAA basketball: a men's link on the women's page (or the other way round) switches over and opens the game.
+  const which = HOOPS.genderSwitch && /\b(mens|womens)-college-basketball\b/.exec(text);
+  if (which && espn && which[0] !== HOOPS.espnPath) {
+    localStorage.setItem('ncaab-g', which[1] === 'womens' ? 'w' : 'm');
+    location.href = `${location.pathname}?g=${which[1] === 'womens' ? 'w' : 'm'}#game=${espn[1]}`;
+    return { switching: true };
+  }
   if (espn) return { id: espn[1] };
 
   const nba = HOOPS.nbaLinks && /game\/([a-z]{2,4})-vs-([a-z]{2,4})-(\d{10})/i.exec(text);
@@ -530,6 +537,7 @@ $('link-form').addEventListener('submit', async e => {
   setStatus(status, 'Finding game…');
   try {
     const r = await resolveLink($('link-input').value);
+    if (r.switching) { setStatus(status, 'Switching to the other NCAA basketball list…'); return; }
     if (r.error) { setStatus(status, r.error, true); return; }
     setStatus(status, '');
     openGame(r.id, null, true, r.note);

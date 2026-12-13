@@ -17,6 +17,14 @@
   <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css?v=20261210h">
+  <script>
+    // Men's or women's, decided first: ?g=w / ?g=m in the address (so shared links keep it), else the last choice here, else men's.
+    (function () {
+      const q = new URLSearchParams(location.search).get('g');
+      window.NCAAB_GENDER = q === 'w' || q === 'm' ? q : (localStorage.getItem('ncaab-g') || 'm');
+      localStorage.setItem('ncaab-g', window.NCAAB_GENDER);
+    })();
+  </script>
 </head>
 <body>
   <header class="site-header">
@@ -36,12 +44,31 @@
     </div>
   </header>
   <header class="topbar">
-    <h1>NCAA Basketball</h1>
+    <h1>NCAA Basketball <span id="ncaab-which" class="dim"></span></h1>
+    <div class="tour-switch" role="group" aria-label="Men's or women's">
+      <button type="button" class="tour-btn" data-g="m">Men's</button><button type="button" class="tour-btn" data-g="w">Women's</button>
+    </div>
+    <script>
+      (function () {
+        const g = window.NCAAB_GENDER;
+        document.getElementById('ncaab-which').textContent = g === 'w' ? "· Women's" : "· Men's";
+        for (const btn of document.querySelectorAll('.tour-btn[data-g]')) {
+          btn.classList.toggle('active', btn.dataset.g === g);
+          btn.addEventListener('click', () => {
+            if (btn.dataset.g === g) return;
+            localStorage.setItem('ncaab-g', btn.dataset.g);
+            location.href = `${location.pathname}?g=${btn.dataset.g}`;   // back to that game list
+          });
+        }
+      })();
+    </script>
     <p class="sub">Men's Division I games from the last 7 days: check which made field goal was a 2 or a 3 (e.g. 12 for the 12th basket), then see market results and player props.</p>
   </header>
   <main>
   <details class="howto"><summary>How to use this page</summary>
     <ol>
+      <li><strong>Men's or women's.</strong> Use the <em>Men's / Women's</em> switch under the title. Men play two 20-minute halves, women four
+        10-minute quarters; periods, props and lightning markets follow the one chosen. A pasted game link switches automatically.</li>
       <li><strong>Find the game.</strong> Pick it from the list of games from the last 14 days (newest first), type a team in the filter box to narrow
         the list, or paste a game link (ESPN) into the box on the right and press <em>Open</em>.</li>
       <li><strong>Made field goal #.</strong> Type a number (e.g. <em>12</em>) and press <em>Check</em> to see who made that field goal and whether it was a
@@ -49,7 +76,7 @@
         The full list of made field goals is right below it.</li>
       <li><strong>Lightning markets</strong> (below the list of made field goals). Type the market as it's listed on the sportsbook (e.g. <em>Q3 02:00-01:01 3 Point Fg Scored</em>) and press
         <em>Check</em>, or pick a period for a minute-by-minute (or 4-minute) table.</li>
-      <li><strong>Market results.</strong> Team markets for every half and the full game: winner, margin, totals, race to X points, team to score the Xth point.</li>
+      <li><strong>Market results.</strong> Team markets for every half (men) or quarter and half (women) and the full game: winner, margin, totals, race to X points, team to score the Xth point.</li>
       <li><strong>Player props.</strong> Choose a team and a period to filter the table. The key under the table explains every column.</li>
       <li>While a game is in progress, its scores reload automatically every 2 minutes (change or turn this off with <em>Auto-refresh</em> at
         the top right; it waits while you're typing and keeps what you've entered). <em>Refresh</em> reloads straight away.</li>
@@ -117,21 +144,27 @@
   <footer>Data: ESPN's public men's college basketball feed. Unofficial tool. Always confirm against the official box score for anything critical.</footer>
 
   <script>
-    window.HOOPS = {
-      api: 'https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball',
-      espnPath: 'mens-college-basketball',
-      scoreboardParams: '&groups=50&limit=500', // all Division I games, not just featured ones
-      daysBack: 7,
-      regPeriods: 2,                           // two 20-minute halves
-      periodMinutes: 20,
-      nbaLinks: false,
-      linkExample: 'https://www.espn.com/mens-college-basketball/game/_/gameId/401902284',
-    };
+    (function () {
+      const women = window.NCAAB_GENDER === 'w';
+      const path = women ? 'womens-college-basketball' : 'mens-college-basketball';
+      window.HOOPS = {
+        api: `https://site.api.espn.com/apis/site/v2/sports/basketball/${path}`,
+        espnPath: path,
+        scoreboardParams: '&groups=50&limit=500', // all Division I games, not just featured ones
+        daysBack: 7,
+        regPeriods: women ? 4 : 2,               // women: four 10-minute quarters; men: two 20-minute halves
+        periodMinutes: women ? 10 : 20,
+        nbaLinks: false,
+        squads: false,
+        genderSwitch: true,
+        linkExample: `https://www.espn.com/${path}/game/_/gameId/401902284`,
+      };
+    })();
   </script>
   <script src="nba-markets.js?v=20261208w"></script>
   <script src="recap-injuries.js?v=20261208n"></script>
   <script src="autorefresh.js?v=20261209e"></script>
-  <script src="app.js?v=20261210h"></script>
+  <script src="app.js?v=20261213b"></script>
   <script src="help.js?v=20261209e"></script>
 </body>
 </html>

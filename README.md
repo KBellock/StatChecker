@@ -202,6 +202,11 @@ play-by-play has "was injured during the play" and "has returned to the game"; t
 
 ## NCAA Basketball
 
+The tab has a **Men's / Women's** switch under the title. ESPN keeps them apart (`mens-college-basketball` and
+`womens-college-basketball`), and the formats differ: men play two 20-minute halves, women four 10-minute quarters, and the
+periods, props and lightning windows follow the choice. The choice is kept in the address (`?g=w` / `?g=m`, so shared links
+open the right one) and remembered in the browser; pasting a game link for the other one switches over automatically.
+
 Works like the NBA page (field goal checker, market results, player props) for men's Division I games from the last
 7 days. It shares `app.js` and `nba-markets.js` with the NBA page; `ncaab.html` sets `window.HOOPS` for college:
 ESPN's men's college basketball feed, two 20-minute halves, all Division I games (`groups=50`). With halves instead of

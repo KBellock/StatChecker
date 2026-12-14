@@ -79,13 +79,20 @@ each half) and its play-by-play, and compares them with what this page shows fro
 code): every player's stats, the score by period, and every scoring play with its game clock. Results are saved in
 `data/nba-checks.json`. A finished game's page then shows "✓ Matches the NBA's official game book" or lists each
 difference (settle those on the official numbers), and squad bets mark each player ✓ or show the official numbers.
-Game books are posted a while after the game, so a late game's check appears by the next morning. Results are re-checked
+Scoring plays are lined up by team, points and
+clock (not by score), so one play missing on either side is reported once, and a stretch where this page's running score
+differs from the official one is reported as one line. Game books are posted a while after the game, so a late game's check appears by the next morning. Results are re-checked
 for 3 days (both the NBA and ESPN correct stats after games). For overtime games the game book's 2nd half isn't compared
 (this page's 2nd half excludes overtime). To run it yourself: `npm install --no-save pdfjs-dist@4.10.38`, then
 `node scripts/check-nba-gamebooks.mjs` (`NBA_CHECK_DAYS=14` to go further back). It downloads one game book at a time with a pause between, re-reads finished checks once a day, and stops a run early if the NBA site stops answering.
 
 Checked against the box scores of 33 games: per-quarter player points, made threes, field goals and free throws add
 up exactly to the official totals; rebounds, assists, steals, blocks and turnovers match for 99% of players.
+
+**Play order.** ESPN's play list is in game order; the page uses that order and adds up each play's points for the
+running score. (Sorting by ESPN's sequence numbers put plays corrected after the game at the end: in 70 of 74 games
+checked some plays went out of order, which changed field goal numbering in 3 games and race-to-X results in others.
+ESPN's own running-score field can also leave out a corrected play.)
 
 ### How it works
 

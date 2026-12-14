@@ -58,19 +58,30 @@ function gbCheckHtml(c, g) {
       checked every two hours, so it can take until the next morning. Reload the page later to see it.</p>` : '';
   }
   const n = c.counts || {};
-  if (c.status === 'match') return `<p class="data-ok">✓ Matches the NBA's ${link}: every player's full-game, half and quarter stats
-    (${n.lines} player lines), the score by period and all ${n.plays} scoring plays with their game clocks.</p>`;
+  // Results from the first version of the check lined scoring plays up by score, so one late-corrected ESPN play made
+  // every later play look different: leave those out until the scheduled job checks the game again.
+  const v1 = !c.version;
+  const plays = v1 ? [] : c.plays || [], scores = v1 ? [] : c.scores || [];
+  const pending = v1 && (c.plays || []).length ? ' <span class="dim">(scoring plays: being checked again with an improved comparison)</span>' : '';
+  if (c.status === 'match' || (!c.periods.length && !c.players.length && !plays.length && !scores.length)) {
+    return `<p class="data-ok">✓ Matches the NBA's ${link}: every player's full-game, half and quarter stats (${n.lines} player lines)${v1 ? ''
+      : `, the score by period and all ${n.plays} scoring plays with their game clocks`}.${pending}</p>`;
+  }
   const byPlayer = {};
   for (const d of c.players) (byPlayer[`${d.player}|${d.team}`] ??= []).push(d);
+  const pt = d => `${esc(d.team)} ${d.pts}-pt`;
   const items = [
     ...c.periods.map(d => `<li>Score by period, ${esc(d.team)}: ESPN ${esc(d.espn)} vs <strong>${esc(d.book)}</strong> official</li>`),
     ...Object.entries(byPlayer).map(([k, ds]) => { const [name, team] = k.split('|'); return `<li>${esc(name)} <span class="dim">${esc(team)}</span>: ${ds.map(d => d.stat === 'played'
       ? 'in ESPN\'s box score but not listed in the official one' : `${esc(GB_PER[d.period] || d.period)} ${esc(GB_STAT[d.stat] || d.stat)} ${esc(d.espn)} (ESPN) vs <strong>${esc(d.book)}</strong> official`).join('; ')}</li>`; }),
-    ...c.plays.map(d => `<li>${esc(d.period)} score ${esc(d.score)} (away-home): ${d.espn == null ? 'not in ESPN\'s play-by-play' : `ESPN clock ${esc(d.espn)} vs <strong>${esc(d.book)}</strong> official`}
-      <span class="dim">${esc(d.text || '')}</span></li>`),
+    ...plays.map(d => `<li>${esc(d.period)} ${pt(d)} score: ${d.espn == null ? `at <strong>${esc(d.book)}</strong> in the official play-by-play, <strong>not in ESPN's</strong>`
+      : d.book == null ? `at ${esc(d.espn)} in ESPN's play-by-play, <strong>not in the official one</strong>`
+      : `ESPN clock ${esc(d.espn)} vs <strong>${esc(d.book)}</strong> official`} <span class="dim">${esc(d.text || '')}</span></li>`),
+    ...scores.map(d => `<li>Running score on this page differs from the official one from ${esc(d.from)} to ${esc(d.to)} (${d.n} scoring play${d.n === 1 ? '' : 's'}):
+      ${esc(d.teams)} (e.g. ${esc(d.espn)} here vs <strong>${esc(d.book)}</strong> official, away–home). Check race to X and point X markets in that stretch.</li>`),
   ];
   return `<div class="data-warn"><strong>ESPN's numbers differ from the NBA's ${link} in ${items.length} place${items.length === 1 ? '' : 's'}.</strong>
-    Settle these on the official numbers; everything else matches (${n.lines} player lines, ${n.plays} scoring plays checked).
+    Settle these on the official numbers; everything else matches (${n.lines} player lines${v1 ? '' : `, ${n.plays} scoring plays`} checked).${pending}
     <ul>${items.join('')}</ul><span class="dim">Usually an official stat correction ESPN hasn't picked up yet, or a play logged differently.
     Quarter and half numbers on this page come from ESPN's play-by-play.</span></div>`;
 }
@@ -322,7 +333,19 @@ async function loadPlayByPlay(gameId, firstLoad = false) {
       for (const s of t.statistics || []) for (const a of s.athletes || []) nameById[a.athlete.id] = a.athlete.displayName;
     }
 
-    const plays = [...(data.plays || [])].sort((a, b) => Number(a.sequenceNumber) - Number(b.sequenceNumber));
+    // ESPN's list is in game order; sorting by sequenceNumber would move plays corrected after the game to the end
+    // (and renumber every field goal after them).
+    const plays = [...(data.plays || [])];
+    // Running score from each play's points (ESPN's own score field can leave out a play corrected after the game).
+    const runScore = new Map();
+    {
+      let ra = 0, rh = 0;
+      for (const p of plays) {
+        if (!p.scoringPlay || !(Number(p.scoreValue) > 0) || !tricodeById[p.team?.id]) continue;
+        if (p.team.id === state.game.away.id) ra += Number(p.scoreValue); else rh += Number(p.scoreValue);
+        runScore.set(p, { a: ra, h: rh });
+      }
+    }
     state.made = plays
       .filter(p => p.shootingPlay && p.scoringPlay && !/free ?throw/i.test(`${p.type?.text || ''} ${p.text || ''}`))
       .map(p => ({
@@ -332,8 +355,8 @@ async function loadPlayByPlay(gameId, firstLoad = false) {
         player: nameById[p.participants?.[0]?.athlete?.id] || (/^(.+?) makes /.exec(p.text || '')?.[1] ?? ''),
         points: p.scoreValue === 3 ? 3 : 2,
         desc: p.text,
-        scoreAway: p.awayScore,
-        scoreHome: p.homeScore,
+        scoreAway: runScore.get(p)?.a ?? p.awayScore,
+        scoreHome: runScore.get(p)?.h ?? p.homeScore,
       }));
 
     // Every scoring play (field goals and free throws) for lightning markets, with the clock in seconds.

@@ -18,6 +18,8 @@ const UA = 'StatChecker game book check (GitHub Actions)';
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba';
 const NBA_TO_ESPN = { WAS: 'WSH', NYK: 'NY', GSW: 'GS', NOP: 'NO', SAS: 'SA', UTA: 'UTAH' };
 const ESPN_TO_NBA = Object.fromEntries(Object.entries(NBA_TO_ESPN).map(([n, e]) => [e, n]));
+// Bump when the comparison changes: results from an older version are checked again (game books are re-downloaded).
+const CHECK_VERSION = 2;
 const RECHECK_DAYS = 3;    // keep re-checking a game this long (the NBA and ESPN both correct stats after games)
 const RECHECK_HOUR = 12;   // ...once a day, on the run in this UTC hour; other runs only fetch game books not read yet
 const PAUSE_MS = 3000;     // between game book downloads, to go easy on the NBA's site
@@ -118,15 +120,63 @@ export function compare(book, data) {
       if (Object.keys(bk).length) out.players.push({ period: per, player: p.name, team: p.team, stat: 'played', espn: 'played', book: 'not listed' });
   }
 
-  // Scoring timeline: every score in the official play-by-play should be in ESPN's, at the same time.
-  const espnPlays = (data.plays || []).filter(p => p.scoringPlay).map(p => ({ period: p.period.number, sec: secs(p.clock.displayValue), home: p.homeScore, away: p.awayScore, text: p.text }));
+  // Scoring timeline. Each scoring play in the official play-by-play should be in ESPN's, by the same team, for the
+  // same points, at the same game clock. Plays are lined up in order by team and points (not by score), so one play
+  // missing on either side shows up once instead of throwing off every play after it. The running score is compared
+  // separately and reported as stretches ("ESPN 2 points short for NO from Q4 2:54").
+  const homeId = comp.competitors.find(c => c.homeAway === 'home').team.id;
+  const abbrOf = side => comp.competitors.find(c => c.homeAway === side).team.abbreviation;
+  const perName = n => (n <= 4 ? `Q${n}` : n === 5 ? 'OT' : `${n - 4}OT`);
+  // ESPN: list order is game order; running score from each play's points (ESPN's own score field can skip a play).
+  let ea = 0, eh = 0;
+  const espnEv = (data.plays || []).filter(p => p.scoringPlay && Number(p.scoreValue) > 0 && p.team?.id).map(p => {
+    const side = p.team.id === homeId ? 'home' : 'away', pts = Number(p.scoreValue);
+    if (side === 'home') eh += pts; else ea += pts;
+    return { period: p.period.number, sec: secs(p.clock.displayValue), side, pts, home: eh, away: ea, text: p.text || '' };
+  });
+  // Game book: team and points from the change in the score.
+  let ba = 0, bh = 0;
+  const bookEv = [];
   for (const b of book.plays) {
-    const e = espnPlays.find(x => x.period === b.period && x.home === b.home && x.away === b.away);
-    const per = b.period <= 4 ? `Q${b.period}` : b.period === 5 ? 'OT' : `${b.period - 4}OT`;
-    if (!e) out.plays.push({ period: per, score: `${b.away}-${b.home}`, book: b.clock, espn: null, text: b.text.replace(/\s+\d{1,3}-\d{1,3}\s+(?:\+\d+|-\d+|TIE).*$/, '') });
-    else if (Math.abs(e.sec - b.sec) >= 1) out.plays.push({ period: per, score: `${b.away}-${b.home}`, book: b.clock, espn: clockText(e.sec), text: e.text });
+    const dh = b.home - bh, da = b.away - ba;
+    bh = b.home; ba = b.away;
+    if ((dh > 0) === (da > 0) || dh < 0 || da < 0) continue;     // not a single team scoring (shouldn't happen)
+    const text = b.text.replace(/^\S+\s+/, '').replace(/\s*\b\d{1,3}-\d{1,3}\s+(?:\+\d+|-\d+|TIE)\b\s*/, ' ').trim();
+    bookEv.push({ period: b.period, sec: b.sec, clock: b.clock, side: dh > 0 ? 'home' : 'away', pts: dh > 0 ? dh : da, home: b.home, away: b.away, text });
   }
-  out.ok = !out.periods.length && !out.players.length && !out.plays.length;
+  const same = (b, e) => b.side === e.side && b.pts === e.pts && b.period === e.period;
+  const pairs = [];
+  let i = 0, j = 0;
+  const LOOK = 6;
+  while (i < bookEv.length || j < espnEv.length) {
+    const b = bookEv[i], e = espnEv[j];
+    if (b && e && same(b, e)) { pairs.push([b, e]); i++; j++; continue; }
+    // Resync: the nearest match a few plays ahead on one side.
+    let skipE = -1, skipB = -1;
+    if (b) for (let k = j + 1; k < Math.min(espnEv.length, j + LOOK); k++) if (same(b, espnEv[k]) && Math.abs(espnEv[k].sec - b.sec) <= 5) { skipE = k; break; }
+    if (e) for (let k = i + 1; k < Math.min(bookEv.length, i + LOOK); k++) if (same(bookEv[k], e) && Math.abs(bookEv[k].sec - e.sec) <= 5) { skipB = k; break; }
+    if (skipE >= 0 && (skipB < 0 || skipE - j <= skipB - i)) { for (; j < skipE; j++) pairs.push([null, espnEv[j]]); continue; }
+    if (skipB >= 0) { for (; i < skipB; i++) pairs.push([bookEv[i], null]); continue; }
+    if (b && (!e || b.period < e.period || (b.period === e.period && b.sec >= e.sec))) { pairs.push([b, null]); i++; } else { pairs.push([null, e]); j++; }
+  }
+  const scoreRuns = [];
+  let runCur = null;
+  for (const [b, e] of pairs) {
+    if (b && !e) out.plays.push({ period: perName(b.period), team: abbrOf(b.side), pts: b.pts, book: b.clock, espn: null, text: b.text });
+    else if (!b && e) out.plays.push({ period: perName(e.period), team: abbrOf(e.side), pts: e.pts, book: null, espn: clockText(e.sec), text: e.text });
+    else if (Math.abs(e.sec - b.sec) >= 1) out.plays.push({ period: perName(b.period), team: abbrOf(b.side), pts: b.pts, book: b.clock, espn: clockText(e.sec), text: e.text });
+    // Running score after the play (only meaningful once both sides have the play).
+    if (b && e) {
+      const off = `${e.away - b.away}|${e.home - b.home}`;
+      if (off === '0|0') runCur = null;
+      else if (runCur && runCur.off === off) { runCur.to = `${perName(b.period)} ${b.clock}`; runCur.n++; }
+      else scoreRuns.push(runCur = { off, from: `${perName(b.period)} ${b.clock}`, to: `${perName(b.period)} ${b.clock}`, n: 1,
+        espn: `${e.away}-${e.home}`, book: `${b.away}-${b.home}`,
+        teams: [['away', e.away - b.away], ['home', e.home - b.home]].filter(([, d]) => d).map(([sd, d]) => `${abbrOf(sd)} ${d > 0 ? '+' : ''}${d}`).join(', ') });
+    }
+  }
+  out.scores = scoreRuns.map(({ off, ...r }) => r);
+  out.ok = !out.periods.length && !out.players.length && !out.plays.length && !out.scores.length;
   return out;
 }
 
@@ -142,6 +192,8 @@ async function main() {
   for (let i = 0; i <= back; i++) days.push(etDate(new Date(now.getTime() - i * 864e5)));
   const cutoff = etDate(new Date(now.getTime() - KEEP_DAYS * 864e5));
   for (const k of Object.keys(checks)) if (checks[k].date < cutoff) delete checks[k];
+  // Results from an older version of the comparison: check those games again too.
+  for (const c of Object.values(checks)) if ((c.status === 'match' || c.status === 'diff') && c.version !== CHECK_VERSION && !days.includes(c.date)) days.push(c.date);
 
   const daily = now.getUTCHours() === RECHECK_HOUR || !!process.env.NBA_CHECK_DAYS;
   let fails = 0;
@@ -153,7 +205,7 @@ async function main() {
     catch (e) { console.log(`${date}: scoreboard ${e.message}`); continue; }
     for (const ev of events.filter(e => e.status?.type?.completed)) {
       const prev = checks[ev.id];
-      if (prev && (prev.status === 'match' || prev.status === 'diff') && !daily) continue;   // already read
+      if (prev && (prev.status === 'match' || prev.status === 'diff') && prev.version === CHECK_VERSION && !daily) continue;   // already read
       if (fails >= MAX_FAILS) break;
       const comp = ev.competitions[0];
       const t = ha => comp.competitors.find(c => c.homeAway === ha).team.abbreviation;
@@ -169,8 +221,8 @@ async function main() {
         const book = parseBook(await bookLines(bytes));
         if (!book.boxes.GAME) throw new Error("couldn't read the game book's box score");
         const r = compare(book, data);
-        checks[ev.id] = { ...base, status: r.ok ? 'match' : 'diff', counts: r.counts, periods: r.periods, players: r.players, plays: r.plays };
-        console.log(`${date} ${base.game}: ${r.ok ? 'matches' : `${r.periods.length + r.players.length + r.plays.length} differences`} (${r.counts.lines} player lines, ${r.counts.plays} scores)`);
+        checks[ev.id] = { ...base, version: CHECK_VERSION, status: r.ok ? 'match' : 'diff', counts: r.counts, periods: r.periods, players: r.players, plays: r.plays, scores: r.scores };
+        console.log(`${date} ${base.game}: ${r.ok ? 'matches' : `${r.periods.length + r.players.length + r.plays.length + r.scores.length} differences`} (${r.counts.lines} player lines, ${r.counts.plays} scores)`);
       } catch (e) {
         if (!e.status) fails++; else fails = 0;
         // Not posted yet (game books appear a while after the game): keep any earlier result.

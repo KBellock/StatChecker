@@ -87,13 +87,23 @@
       `Game score (${away.abbr}–${home.abbr}) at the end of each ${quartersGame ? 'quarter' : 'half'}; OT not counted.`]);
 
     // ---------- plays ----------
-    const plays = [...(data.plays || [])].sort((a, b) => Number(a.sequenceNumber) - Number(b.sequenceNumber));
+    // ESPN's list is in game order. Don't sort by sequenceNumber: plays corrected after the game get late sequence
+    // numbers (free throws at 2:54 of the 4th numbered after the final buzzer), which would move them to the end.
+    const plays = [...(data.plays || [])];
     const scoring = plays.filter(p => p.scoringPlay && byId[p.team?.id] && Number(p.scoreValue) > 0);
+    // Running score from each play's points, in game order. ESPN's own awayScore/homeScore can leave out a corrected
+    // play (it stays 2 points short after it), while the points of the plays always add up to the final score.
+    const run = new Map();
+    {
+      let ra = 0, rh = 0;
+      for (const p of scoring) { if (p.team.id === away.id) ra += Number(p.scoreValue); else rh += Number(p.scoreValue); run.set(p, { a: ra, h: rh }); }
+    }
+    const scoreAt = p => run.get(p) || { a: Number(p.awayScore), h: Number(p.homeScore) };
     const firstScore = scoring[0], lastScore = scoring[scoring.length - 1];
     const when = p => `${qLabel(p.period?.number)} ${p.clock?.displayValue}`;
     rows.scoring.push(['First team to score', firstScore ? `${byId[firstScore.team.id].abbr} (${when(firstScore)}: ${firstScore.text})` : 'Void (no score)', 'Free throws count.']);
     rows.scoring.push(['Last team to score', lastScore ? `${byId[lastScore.team.id].abbr} (${when(lastScore)}: ${lastScore.text})` : 'Void', 'Includes OT.']);
-    const lastP = scoring.length ? { a: Number(lastScore.awayScore), h: Number(lastScore.homeScore) } : null;
+    const lastP = scoring.length ? scoreAt(lastScore) : null;
     if (lastP && (lastP.a !== g.a || lastP.h !== g.h)) rows.notes.push(`ESPN's play-by-play ends at ${lastP.a}–${lastP.h} but the final score is ${g.a}–${g.h}; scoring-order markets may be incomplete.`);
 
     // Largest unanswered run per team
@@ -125,8 +135,9 @@
       for (const p of scoring) {
         const n = p.period?.number;
         if (n < per.from || n > per.to) continue;
-        for (const [t, k] of [[away, 'awayScore'], [home, 'homeScore']]) {
-          const pts = Number(p[k]) - (t === away ? base.a : base.h);
+        const sc = scoreAt(p);
+        for (const [t, k] of [[away, 'a'], [home, 'h']]) {
+          const pts = sc[k] - (t === away ? base.a : base.h);
           if (pts >= x && !reached[t.abbr]) reached[t.abbr] = { when: when(p), min: elapsed(n, p.clock?.displayValue, REG, PM) };
         }
       }
@@ -135,7 +146,7 @@
     }
     function xthPoint(x) {
       for (const p of scoring) {
-        const total = Number(p.awayScore) + Number(p.homeScore);
+        const total = scoreAt(p).a + scoreAt(p).h;
         if (total >= x) return { team: byId[p.team.id].abbr, when: when(p), text: p.text };
       }
       return null;

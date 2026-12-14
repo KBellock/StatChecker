@@ -813,7 +813,7 @@ window.AutoRefresh?.register({
 if (window.SquadCheck && HOOPS.squads && $('squad')) {
   window.SquadCheck.mount($('squad'), {
     league: 'NBA', scope: 'date', defaultDate: () => etDateString(new Date()), officialName: 'NBA game book (PDF, posted after the game)',
-    example: 'One player per line, e.g.\nTyrese Haliburton\nBam Adebayo\nStephen Curry',
+    example: 'Separate players with commas, e.g. Tyrese Haliburton, Bam Adebayo, and Stephen Curry (or one per line)',
     stats: [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists'], ['fg3', '3-pointers made'], ['stl', 'Steals'], ['blk', 'Blocks'], ['to', 'Turnovers'],
       ['pr', 'Points + rebounds'], ['pa', 'Points + assists'], ['ra', 'Rebounds + assists'], ['pra', 'Pts + reb + ast'], ['sb', 'Steals + blocks']].map(([key, label]) => ({ key, label })),
     load: async date => {

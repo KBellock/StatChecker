@@ -1,6 +1,6 @@
 // Squad bets: a group of players (from different games, same league) whose combined stat has to reach a line.
 // Each league's page mounts this on its game list with a loader that returns every player in the chosen day's (or week's)
-// games with their full-game stats. Paste one player per line; the page finds each one, shows their stat lines and the
+// games with their full-game stats. Paste the players separated by commas or one per line; the page finds each one, shows their stat lines and the
 // combined total. If any player in the squad didn't play, the wager is void.
 // Works in the browser (window.SquadCheck); match() and settle() also work in Node for testing.
 (function (root) {
@@ -17,6 +17,22 @@
     const m = /[\s(,–-]+\(?([A-Za-z]{2,4})\)?\s*$/.exec(q);
     if (m && teams.includes(m[1].toUpperCase())) { team = m[1].toUpperCase(); q = q.slice(0, m.index).trim(); }
     return { query: q, team };
+  }
+
+  // The pasted box -> one entry per player. Accepts commas, semicolons or new lines, and a final "and" / "&":
+  // "Jayson Tatum, Jaylen Brown, and Nikola Jokic", "Tatum, Brown & Jokic", or one per line (numbered or bulleted).
+  // A piece that is only a team code ("Josh Allen, BUF" or "Josh Allen (BUF)") stays with the name before it.
+  function splitNames(text) {
+    const out = [];
+    for (const raw of String(text || '').split(/[\n,;]+/)) {
+      for (let piece of raw.split(/\s+(?:and|&)\s+/i)) {
+        piece = piece.replace(/^\s*(?:and|&)\s+/i, '').replace(/^\s*(\d+[.)]\s*|[-•*]\s*)/, '').trim();
+        if (!piece) continue;
+        if (/^\(?[A-Z]{2,4}\)?$/.test(piece) && out.length) { out[out.length - 1] += ` ${piece.replace(/[()]/g, '')}`; continue; }
+        out.push(piece);
+      }
+    }
+    return out;
   }
 
   // players: [{ name, team, … }]. Returns { player } or { candidates } (ambiguous) or {} (not found).
@@ -89,7 +105,8 @@
           ? 'Pick the week above (the squad uses the games of the week shown).'
           : `Pick the dates the games were played: for one night, leave both dates the same; for a squad spread over a few nights, set the first and last
              night (up to ${MAX_DAYS} days).`}
-          <strong>2)</strong> Paste the players, <strong>one per line</strong> (add the team if two players share a name, e.g. <em>Josh Allen BUF</em>).
+          <strong>2)</strong> Paste the players, <strong>separated by commas</strong> (e.g. <em>Jayson Tatum, Jaylen Brown, and Nikola Jokic</em>) or one per line.
+          Add the team if two players share a name, e.g. <em>Josh Allen BUF</em>.
           <strong>3)</strong> Optionally pick the stat and type the line to get Over/Under. <strong>4)</strong> Press <strong>Check squad</strong>: each player's
           full-game stat line is shown with the combined total at the bottom. If a player played more than one game in the range, pick the game the bet
           was on from the list in his row. If any player in the squad didn't play, the whole wager is void.</p>
@@ -97,7 +114,7 @@
           ${byWeek ? `<span class="dim sq-week"></span>` : `<label class="inline">Games from <input type="date" class="sq-from" value="${esc(cfg.defaultDate())}" style="min-width:170px"></label>
             <label class="inline">to <input type="date" class="sq-to" value="${esc(cfg.defaultDate())}" style="min-width:170px"></label>`}
         </div>
-        <textarea class="sq-names" rows="5" style="width:100%;max-width:520px" placeholder="${esc(cfg.example || 'One player per line')}"></textarea>
+        <textarea class="sq-names" rows="5" style="width:100%;max-width:520px" placeholder="${esc(cfg.example || 'Players separated by commas or one per line')}"></textarea>
         <div class="race-form">
           <label class="inline">Stat <select class="sq-stat">${opt('', 'Show all (no line)')}${cfg.stats.map(s => opt(s.key, s.label)).join('')}</select></label>
           <select class="sq-ou">${opt('over', 'Over')}${opt('under', 'Under')}</select>
@@ -120,7 +137,7 @@
 
     async function check() {
       syncWeek();
-      const lines = $q('.sq-names').value.split('\n').map(s => s.trim()).filter(Boolean);
+      const lines = splitNames($q('.sq-names').value);
       if (!lines.length) { $q('.sq-status').textContent = 'Paste at least one player.'; return; }
       const days = byWeek ? [cfg.scopeLabel()] : datesBetween($q('.sq-from').value, $q('.sq-to').value);
       if (!days.length) { $q('.sq-status').textContent = 'Pick a date.'; return; }
@@ -244,7 +261,7 @@
     return out;
   }
 
-  const api = { mount, match, settle, readLine, norm, fetchAll, ymd, datesBetween };
+  const api = { mount, match, settle, readLine, splitNames, norm, fetchAll, ymd, datesBetween };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SquadCheck = api;
 })(typeof window !== 'undefined' ? window : globalThis);

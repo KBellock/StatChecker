@@ -387,7 +387,7 @@ window.AutoRefresh?.register({
 if (window.SquadCheck && $('squad')) {
   window.SquadCheck.mount($('squad'), {
     league: 'MLB', scope: 'date', officialName: 'MLB.com box score', defaultDate: () => state.date || new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()),
-    example: 'One player per line, e.g.\nAaron Judge\nShohei Ohtani\nKyle Schwarber',
+    example: 'Separate players with commas, e.g. Aaron Judge, Shohei Ohtani, and Kyle Schwarber (or one per line)',
     stats: [['h', 'Hits'], ['r', 'Runs'], ['rbi', 'RBIs'], ['hrr', 'Hits + runs + RBIs'], ['tb', 'Total bases'], ['hr', 'Home runs'], ['bb', 'Walks'], ['sb', 'Stolen bases'],
       ['k', 'Batter strikeouts'], ['pk', 'Pitcher strikeouts'], ['outs', 'Pitching outs'], ['ha', 'Hits allowed'], ['er', 'Earned runs allowed']].map(([key, label]) => ({ key, label })),
     load: async date => {

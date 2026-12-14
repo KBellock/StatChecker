@@ -882,7 +882,7 @@ if (window.SquadCheck && CFG.league === 'nfl' && $('squad')) {
   const weekName = () => (state.calendar.find(c => c.seasontype === Number(state.current?.seasontype) && c.week === Number(state.current?.week))?.label || `week ${state.current?.week ?? ''}`) + (state.season ? ` ${state.season}` : '');
   window.SquadCheck.mount($('squad'), {
     league: 'NFL', scope: 'week', scopeLabel: weekName, officialName: 'NFL game book',
-    example: 'One player per line, e.g.\nSaquon Barkley\nDerrick Henry\nBijan Robinson',
+    example: 'Separate players with commas, e.g. Saquon Barkley, Derrick Henry, and Bijan Robinson (or one per line)',
     notFoundNote: "NFL box scores only list players who recorded a stat, so a missing player may not have played (wager void): check the game's official game book (inactives)",
     stats: [['rushYds', 'Rushing yards'], ['recYds', 'Receiving yards'], ['rushRecYds', 'Rushing + receiving yards'], ['passYds', 'Passing yards'], ['rec', 'Receptions'],
       ['rushAtt', 'Rushing attempts'], ['passTd', 'Passing TDs'], ['tds', 'Rushing + receiving TDs'], ['int', 'Interceptions thrown'], ['tackles', 'Tackles + assists'], ['sacks', 'Sacks']]

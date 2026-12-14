@@ -410,7 +410,7 @@ window.AutoRefresh?.register({
 if (window.SquadCheck && $('squad')) {
   window.SquadCheck.mount($('squad'), {
     league: 'NHL', scope: 'date', defaultDate: () => etDateString(new Date()), officialName: 'NHL.com box score (player stats)',
-    example: 'One player per line, e.g.\nConnor McDavid\nAuston Matthews\nNathan MacKinnon',
+    example: 'Separate players with commas, e.g. Connor McDavid, Auston Matthews, and Nathan MacKinnon (or one per line)',
     notFoundNote: "players who were scratched aren't in the box score, so a missing player may not have played (wager void)",
     stats: [['pts', 'Points'], ['g', 'Goals'], ['a', 'Assists'], ['sog', 'Shots on goal'], ['att', 'Shot attempts'], ['hits', 'Hits'], ['blk', 'Blocked shots'],
       ['ppp', 'Power play points'], ['pim', 'Penalty minutes']].map(([key, label]) => ({ key, label })),

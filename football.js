@@ -285,7 +285,7 @@ function parseGame(id, data) {
   const cur = data.drives?.current;
   if (cur && !list.some(d => d.id === cur.id)) list.push(cur);
 
-  const isPeriodMarker = p => /^(End Period|End of (Half|Game|Regulation)|End of \d\w* (Quarter|Period|Overtime))$/i.test(p.type?.text || '')
+  const isPeriodMarker = p => /^(End Period|End of (Half|Game|Regulation)|End of \d\w* (Quarter|Period|Overtime)|Timeout|Official Timeout|Two-minute warning)$/i.test(p.type?.text || '')
     || /^END (OF )?(QUARTER|HALF|GAME|REGULATION|\d\w* QUARTER|OVERTIME)\b/i.test((p.text || '').trim());
   const teamCount = {};   // drives numbered per team ("TB drive #3"), as they're looked up
   const drives = list.map((d, i) => {
@@ -305,8 +305,8 @@ function parseGame(id, data) {
       result: driveResult(d),
       score: last ? { away: last.awayScore, home: last.homeScore } : null,
       players,
-      // Every play of the drive, without the clock markers ESPN puts in the list ("END QUARTER 1", end of half/game):
-      // the drive carries on into the next quarter and those aren't plays.
+      // Every play of the drive, without the stoppages ESPN puts in the list (end of quarter/half/game, timeouts,
+      // official timeouts, the two-minute warning): those aren't plays.
       plays: (d.plays || []).filter(p => !isPeriodMarker(p)).map(p => ({
         period: p.period?.number, clock: p.clock?.displayValue, dd: p.start?.shortDownDistanceText,
         text: p.text, type: p.type?.text,

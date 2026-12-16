@@ -1124,6 +1124,54 @@
   "plays": [],
   "scores": []
  },
+ "401910116": {
+  "date": "2026-12-15",
+  "game": "DEN @ POR",
+  "book": "https://statsdmz.nba.com/pdfs/20261215/20261215_DENPOR_book.pdf",
+  "version": 2,
+  "status": "diff",
+  "counts": {
+   "lines": 141,
+   "plays": 136
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "GAME",
+    "player": "Nikola Jokic",
+    "team": "DEN",
+    "stat": "pf",
+    "espn": 6,
+    "book": 5
+   },
+   {
+    "period": "GAME",
+    "player": "Ja Morant",
+    "team": "POR",
+    "stat": "pf",
+    "espn": 3,
+    "book": 2
+   },
+   {
+    "period": "H2",
+    "player": "Jamal Murray",
+    "team": "DEN",
+    "stat": "ast",
+    "espn": 1,
+    "book": 2
+   },
+   {
+    "period": "Q4",
+    "player": "Jamal Murray",
+    "team": "DEN",
+    "stat": "ast",
+    "espn": 0,
+    "book": 1
+   }
+  ],
+  "plays": [],
+  "scores": []
+ },
  "401937079": {
   "date": "2026-12-08",
   "game": "BOS @ ATL",

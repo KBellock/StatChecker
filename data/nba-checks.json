@@ -1109,6 +1109,21 @@
   "plays": [],
   "scores": []
  },
+ "401910115": {
+  "date": "2026-12-15",
+  "game": "SA @ CLE",
+  "book": "https://statsdmz.nba.com/pdfs/20261215/20261215_SASCLE_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 137,
+   "plays": 128
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
  "401937079": {
   "date": "2026-12-08",
   "game": "BOS @ ATL",

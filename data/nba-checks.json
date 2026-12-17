@@ -1172,6 +1172,229 @@
   "plays": [],
   "scores": []
  },
+ "401910117": {
+  "date": "2026-12-16",
+  "game": "WSH @ BOS",
+  "book": "https://statsdmz.nba.com/pdfs/20261216/20261216_WASBOS_book.pdf",
+  "version": 2,
+  "status": "diff",
+  "counts": {
+   "lines": 146,
+   "plays": 133
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "H2",
+    "player": "John Ukomadu",
+    "team": "",
+    "stat": "blk",
+    "espn": 0,
+    "book": 1,
+    "missing": true
+   },
+   {
+    "period": "Q3",
+    "player": "John Ukomadu",
+    "team": "",
+    "stat": "blk",
+    "espn": 0,
+    "book": 1,
+    "missing": true
+   }
+  ],
+  "plays": [],
+  "scores": []
+ },
+ "401910118": {
+  "date": "2026-12-16",
+  "game": "LAC @ CHA",
+  "book": "https://statsdmz.nba.com/pdfs/20261216/20261216_LACCHA_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 153,
+   "plays": 99
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910119": {
+  "date": "2026-12-16",
+  "game": "PHX @ DET",
+  "book": "https://statsdmz.nba.com/pdfs/20261216/20261216_PHXDET_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 145,
+   "plays": 122
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910120": {
+  "date": "2026-12-16",
+  "game": "GS @ IND",
+  "book": "https://statsdmz.nba.com/pdfs/20261216/20261216_GSWIND_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 158,
+   "plays": 122
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910121": {
+  "date": "2026-12-16",
+  "game": "CLE @ ORL",
+  "book": "https://statsdmz.nba.com/pdfs/20261216/20261216_CLEORL_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 149,
+   "plays": 123
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910122": {
+  "date": "2026-12-16",
+  "game": "DAL @ BKN",
+  "book": "https://statsdmz.nba.com/pdfs/20261216/20261216_DALBKN_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 143,
+   "plays": 132
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910123": {
+  "date": "2026-12-16",
+  "game": "SA @ TOR",
+  "book": "https://statsdmz.nba.com/pdfs/20261216/20261216_SASTOR_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 148,
+   "plays": 108
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910124": {
+  "date": "2026-12-16",
+  "game": "UTAH @ CHI",
+  "book": "https://statsdmz.nba.com/pdfs/20261216/20261216_UTACHI_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 163,
+   "plays": 113
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910125": {
+  "date": "2026-12-16",
+  "game": "MIA @ MEM",
+  "book": "https://statsdmz.nba.com/pdfs/20261216/20261216_MIAMEM_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 146,
+   "plays": 106
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910126": {
+  "date": "2026-12-16",
+  "game": "NY @ NO",
+  "book": "https://statsdmz.nba.com/pdfs/20261216/20261216_NYKNOP_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 143,
+   "plays": 123
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910127": {
+  "date": "2026-12-16",
+  "game": "SAC @ OKC",
+  "book": "https://statsdmz.nba.com/pdfs/20261216/20261216_SACOKC_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 159,
+   "plays": 114
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910128": {
+  "date": "2026-12-16",
+  "game": "MIL @ HOU",
+  "book": "https://statsdmz.nba.com/pdfs/20261216/20261216_MILHOU_book.pdf",
+  "version": 2,
+  "status": "diff",
+  "counts": {
+   "lines": 148,
+   "plays": 126
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "GAME",
+    "player": "Ryan Rollins",
+    "team": "MIL",
+    "stat": "ast",
+    "espn": 4,
+    "book": 5
+   }
+  ],
+  "plays": [],
+  "scores": []
+ },
+ "401910129": {
+  "date": "2026-12-16",
+  "game": "LAL @ MIN",
+  "book": "https://statsdmz.nba.com/pdfs/20261216/20261216_LALMIN_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 131,
+   "plays": 121
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
  "401937079": {
   "date": "2026-12-08",
   "game": "BOS @ ATL",

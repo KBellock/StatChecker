@@ -777,22 +777,6 @@
   "periods": [],
   "players": [
    {
-    "period": "GAME",
-    "player": "Noah Clowney",
-    "team": "BKN",
-    "stat": "blk",
-    "espn": 1,
-    "book": 2
-   },
-   {
-    "period": "GAME",
-    "player": "Day'Ron Sharpe",
-    "team": "BKN",
-    "stat": "blk",
-    "espn": 3,
-    "book": 2
-   },
-   {
     "period": "H2",
     "player": "Noah Clowney",
     "team": "BKN",
@@ -885,54 +869,6 @@
   },
   "periods": [],
   "players": [
-   {
-    "period": "GAME",
-    "player": "Kel'el Ware",
-    "team": "MIL",
-    "stat": "to",
-    "espn": 4,
-    "book": 3
-   },
-   {
-    "period": "GAME",
-    "player": "Kel'el Ware",
-    "team": "MIL",
-    "stat": "pf",
-    "espn": 3,
-    "book": 2
-   },
-   {
-    "period": "GAME",
-    "player": "Pete Nance",
-    "team": "MIL",
-    "stat": "to",
-    "espn": 0,
-    "book": 1
-   },
-   {
-    "period": "GAME",
-    "player": "Pete Nance",
-    "team": "MIL",
-    "stat": "pf",
-    "espn": 2,
-    "book": 3
-   },
-   {
-    "period": "GAME",
-    "player": "P.J. Washington",
-    "team": "DAL",
-    "stat": "tpa",
-    "espn": 5,
-    "book": 6
-   },
-   {
-    "period": "GAME",
-    "player": "Caleb Martin",
-    "team": "DAL",
-    "stat": "ast",
-    "espn": 4,
-    "book": 5
-   },
    {
     "period": "H2",
     "player": "Kel'el Ware",
@@ -1042,22 +978,6 @@
   },
   "periods": [],
   "players": [
-   {
-    "period": "GAME",
-    "player": "Bones Hyland",
-    "team": "MIN",
-    "stat": "stl",
-    "espn": 1,
-    "book": 2
-   },
-   {
-    "period": "GAME",
-    "player": "Trey Lyles",
-    "team": "MIN",
-    "stat": "stl",
-    "espn": 1,
-    "book": 0
-   },
    {
     "period": "H2",
     "player": "Bones Hyland",

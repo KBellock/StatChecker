@@ -144,9 +144,55 @@
     const xpMissed = tries[away.abbr].xpA - tries[away.abbr].xpM + tries[home.abbr].xpA - tries[home.abbr].xpM;
     const xpAtt = tries[away.abbr].xpA + tries[home.abbr].xpA;
     rows.scoring.push(['Extra point missed (any)', xpAtt ? (xpMissed ? `Yes (${xpMissed})` : 'No') : 'Void (no extra point attempted)', teamsLine(k => `${k.xpM}/${k.xpA} made`)]);
-    const twoAtt = tries[away.abbr].twoA + tries[home.abbr].twoA, twoMade = tries[away.abbr].twoM + tries[home.abbr].twoM;
-    rows.scoring.push(['2-pt conversion attempted', tds.length ? (twoAtt ? `Yes (${twoAtt})` : 'No') : 'Void (no touchdown)', teamsLine(k => `${k.twoM}/${k.twoA} made`)]);
+    // Two-point conversion tries, from the play-by-play: "TWO-POINT CONVERSION ATTEMPT. … ATTEMPT SUCCEEDS / FAILS", in the
+    // touchdown play or a play of its own (a try wiped out by a penalty is marked "No Play"). "DEFENSIVE TWO-POINT ATTEMPT"
+    // (the defense returning a blocked kick or a turnover on a try) isn't a two-point conversion and is left out.
+    const sideAbbr = { away: away.abbr, home: home.abbr };
+    const twoPoint = [];
+    let lastScorer = null, prevA = 0, prevH = 0;
+    for (const { p } of plays) {
+      const a = Number(p.awayScore ?? prevA), h = Number(p.homeScore ?? prevH), txt = p.text || '';
+      if (/TOUCHDOWN/i.test(txt) && (a - prevA >= 6 || h - prevH >= 6)) lastScorer = a - prevA >= 6 ? 'away' : 'home';
+      const re = /(DEFENSIVE )?TWO-POINT CONVERSION ATTEMPT\.\s*(.*?)\s*ATTEMPT (SUCCEEDS|FAILS)/gi;
+      let m;
+      while ((m = re.exec(txt))) {
+        if (m[1]) continue;
+        const noPlay = /No Play/i.test(txt.slice(m.index));
+        twoPoint.push({ n: twoPoint.length + 1, team: lastScorer ? sideAbbr[lastScorer] : '', how: m[2].replace(/\.$/, ''), made: /SUCCEEDS/i.test(m[3]),
+          noPlay, period: p.period?.number, clock: p.clock?.displayValue });
+      }
+      prevA = a; prevH = h;
+    }
+    const tries2 = twoPoint.filter(t => !t.noPlay);
+    const twoAtt = tries2.length, twoMade = tries2.filter(t => t.made).length;
+    const twoBy = ab => `${tries2.filter(t => t.team === ab && t.made).length}/${tries2.filter(t => t.team === ab).length}`;
+    rows.scoring.push(['2-pt conversion attempted', tds.length ? (twoAtt ? `Yes (${twoAtt})` : 'No') : 'Void (no touchdown)', `Made/attempted: ${away.abbr} ${twoBy(away.abbr)} · ${home.abbr} ${twoBy(home.abbr)}. Each try is listed below.`]);
     rows.scoring.push(['2-pt conversion successful', tds.length ? (twoMade ? `Yes (${twoMade})` : 'No') : 'Void (no touchdown)', 'Any successful 2-pt try in the game.']);
+
+    // Kickoffs, in order (touchback markets: "Opening / Next / Xth kickoff to be a touchback"). House rule: void if any
+    // penalty is called on the kick, and void for an onside kick.
+    const kickTeam = txt => {
+      const m = /\bfrom\s+([A-Z]{2,4})\s+\d+/.exec(txt); if (!m) return '';
+      // Play text uses NFL codes that can differ from ESPN's team codes.
+      const alias = { BLT: 'BAL', WAS: 'WSH', HST: 'HOU', CLV: 'CLE', ARZ: 'ARI', LA: 'LAR' }[m[1]];
+      const t = alias && [away.abbr, home.abbr].includes(alias) ? alias : m[1];
+      return [away.abbr, home.abbr].find(x => x === t) || [away.abbr, home.abbr].find(x => x[0] === t[0] && x.slice(-1) === t.slice(-1))
+        || [away.abbr, home.abbr].find(x => x.slice(0, 2) === t.slice(0, 2)) || t;
+    };
+    const kickoffs = plays.filter(({ p }) => /kickoff/i.test(typeOf(p))).map(({ p }, i) => {
+      const txt = p.text || '';
+      let result, touchback;
+      if (/onside/i.test(txt)) { result = 'Onside kick'; touchback = 'Void (onside kick)'; }
+      else if (/\bpenalty\b/i.test(txt)) { result = /touchback/i.test(txt) ? 'Touchback, with a penalty' : 'Penalty on the kick'; touchback = `Void (penalty${/declined/i.test(txt) ? ', declined' : ''}${/No Play/i.test(txt) ? ', kicked again' : ''})`; }
+      else if (/touchback/i.test(txt)) { result = 'Touchback'; touchback = 'Yes'; }
+      else if (/out of bounds/i.test(txt) && !/\bfor (-?\d+ yards?|no gain)/i.test(txt.split(/FUMBLE/i)[0])) { result = 'Out of bounds'; touchback = 'No'; }
+      else if (/fair catch/i.test(txt)) { result = 'Fair catch'; touchback = 'No'; }
+      else if (/touchdown/i.test(txt) || /Return Touchdown/i.test(typeOf(p))) { result = 'Returned for a touchdown'; touchback = 'No'; }
+      else { result = 'Returned'; touchback = 'No'; }
+      // ESPN's "start" team on a kickoff is the kicking team (308 of 308 NFL kickoffs checked); the play text as a fallback.
+      const startTeam = [away, home].find(t => t.id === p.start?.team?.id)?.abbr;
+      return { n: i + 1, team: startTeam || kickTeam(txt), period: p.period?.number, clock: p.clock?.displayValue, result, touchback, text: txt };
+    });
 
     // Field goals from the plays
     const fgs = plays.filter(x => FG_ATTEMPT.test(typeOf(x.p)) && !isNoPlay(x.p));
@@ -277,7 +323,7 @@
     const driveMarkets = drives.map(d => driveMarket(d, byId, league));
 
     return {
-      away, home, periods, rows, race, RACE_PERIODS, yardCols: yardCols.map(c => c[0]), yardRows, driveMarkets,
+      away, home, periods, rows, race, RACE_PERIODS, yardCols: yardCols.map(c => c[0]), yardRows, driveMarkets, twoPoint, kickoffs,
       check: { turnovers, pens, firstDownsByTeam: countFirstDowns(driveMarkets, byId) },
     };
   }

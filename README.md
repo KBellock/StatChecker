@@ -166,6 +166,12 @@ by a few yards on plays with fumbles or penalties.
 
 ## Market results (NFL and NCAA game pages)
 
+**Two-point conversions and kickoffs.** Every two-point try is listed in order with the team and result, from the play-by-play
+("TWO-POINT CONVERSION ATTEMPT … ATTEMPT SUCCEEDS/FAILS"); a try wiped out by a penalty is shown as "No play" and not counted, and a
+defensive two-point return isn't a conversion. Every kickoff is listed in order (opening kickoff #1; after safeties and in OT too)
+with Touchback Yes/No, void for an onside kick or any penalty on the kick (house rules). Checked on 29 NFL games (308 kickoffs, 51
+touchbacks, 8 two-point tries): kicking team found for every kickoff (ESPN's start team on the kickoff).
+
 At the bottom of each football game page, `markets.js` settles team-level betting markets from ESPN's game data,
 following the sportsbook's football house rules:
 

@@ -696,6 +696,23 @@ function renderMarkets() {
     ${list('Game result', m.rows.game)}
     ${list('Scoring', m.rows.scoring)}
 
+    <h3>Two-point conversions <span class="dim">(each try, in order)</span></h3>
+    ${m.twoPoint?.length ? `<table class="mkt-table"><thead><tr><th>#</th><th>Team</th><th>When</th><th>Result</th><th class="dim">Play</th></tr></thead><tbody>
+      ${m.twoPoint.map(t => `<tr><td>${t.noPlay ? '—' : t.n - m.twoPoint.filter(x => x.noPlay && x.n < t.n).length}</td><th>${esc(t.team)}</th><td>${esc(periodText(t.period))} ${esc(t.clock || '')}</td>
+        <td>${t.noPlay ? '<span class="dim">No play (penalty): not a try, the team tried again or kicked</span>' : t.made ? '<strong>Successful</strong>' : '<strong>Unsuccessful</strong>'}</td>
+        <td class="dim">${esc(t.how)}</td></tr>`).join('')}</tbody></table>`
+      : `<p class="dim">${m.rows.scoring.find(r => r[0] === '2-pt conversion attempted')?.[1].startsWith('Void') ? 'No touchdown in the game: two-point markets are void.' : 'No two-point try in the game.'}</p>`}
+    <p class="hint"><strong>2-point conversion markets</strong> need at least one touchdown to have action. A defense returning a blocked kick or a
+      turnover on a try ("defensive two-point") isn't a two-point conversion and isn't listed.</p>
+
+    <h3>Kickoffs <span class="dim">(touchback markets)</span></h3>
+    ${m.kickoffs?.length ? `<div class="table-wrap-x"><table class="mkt-table"><thead><tr><th>#</th><th>Kicking team</th><th>When</th><th>Touchback?</th><th>Result</th><th class="dim">Play</th></tr></thead><tbody>
+      ${m.kickoffs.map(k => `<tr><td>${k.n}${k.n === 1 ? ' <span class="dim">(opening)</span>' : ''}</td><th>${esc(k.team)}</th><td>${esc(periodText(k.period))} ${esc(k.clock || '')}</td>
+        <td><strong>${esc(k.touchback)}</strong></td><td>${esc(k.result)}</td><td class="dim small">${esc(k.text)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="dim">No kickoffs yet.</p>'}
+    <p class="hint"><strong>Opening / next / Xth kickoff to be a touchback:</strong> find the kickoff by its number (the opening kickoff is #1; kickoffs
+      after a safety and in overtime count too). House rules: <strong>void</strong> if any penalty is called on the kick (declined ones included,
+      as the play text shows them) and void for an onside kick. A kick returned, caught for a fair catch or kicked out of bounds is "No".</p>
+
     <h3>Race to X points</h3>
     <table class="mkt-table num"><thead><tr><th>Game</th>${[10, 15, 20, 25, 30].map(x => `<th>${x}</th>`).join('')}</tr></thead>
       <tbody><tr><th>First to reach</th>${quick}</tr></tbody></table>

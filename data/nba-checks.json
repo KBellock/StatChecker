@@ -1281,22 +1281,13 @@
   "game": "MIL @ HOU",
   "book": "https://statsdmz.nba.com/pdfs/20261216/20261216_MILHOU_book.pdf",
   "version": 2,
-  "status": "diff",
+  "status": "match",
   "counts": {
    "lines": 148,
    "plays": 126
   },
   "periods": [],
-  "players": [
-   {
-    "period": "GAME",
-    "player": "Ryan Rollins",
-    "team": "MIL",
-    "stat": "ast",
-    "espn": 4,
-    "book": 5
-   }
-  ],
+  "players": [],
   "plays": [],
   "scores": []
  },

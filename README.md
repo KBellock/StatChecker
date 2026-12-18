@@ -61,7 +61,7 @@ score for 99.6% of players. Players whose minutes don't add up (an ESPN substitu
   rule: at least 1 second on the court in the period); a player who played with no stats has action (a 0).
 - **Fair Play: 1st half injury** lists players on the court in the 1st half who never came back, with when they last left and
   why: ESPN's injury list (updated after the game), the recap, or an ejection. Those with an injury reported come first;
-  the rest (usually the coach's decision) are folded away. In 129 games checked, every injury exit the recaps mention was found
+  the rest (usually the coach's decision) are folded away. In 129 games checked it found the 1st half injury exits the recaps describe
   (e.g. Alex Caruso, Darryn Peterson, Jalen Johnson, Dylan Harper).
 
 ### Lightning markets

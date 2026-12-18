@@ -1315,6 +1315,51 @@
   "plays": [],
   "scores": []
  },
+ "401910130": {
+  "date": "2026-12-17",
+  "game": "POR @ IND",
+  "book": "https://statsdmz.nba.com/pdfs/20261217/20261217_PORIND_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 136,
+   "plays": 105
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910131": {
+  "date": "2026-12-17",
+  "game": "DAL @ PHI",
+  "book": "https://statsdmz.nba.com/pdfs/20261217/20261217_DALPHI_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 139,
+   "plays": 114
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910132": {
+  "date": "2026-12-17",
+  "game": "ATL @ DEN",
+  "book": "https://statsdmz.nba.com/pdfs/20261217/20261217_ATLDEN_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 126,
+   "plays": 126
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
  "401937079": {
   "date": "2026-12-08",
   "game": "BOS @ ATL",

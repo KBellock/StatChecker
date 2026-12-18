@@ -902,13 +902,13 @@ if (window.SquadCheck && CFG.league === 'nfl' && $('squad')) {
         const st = e.status.type.state;
         games.push({ label: e.shortName, state: st });
         for (const t of sums[i].injuries || []) for (const x of t.injuries || []) {
-          if (x.athlete?.displayName) listed.push({ name: x.athlete.displayName, team: t.team?.abbreviation || '', game: e.shortName, status: x.status || x.type?.description || 'injured' });
+          if (x.athlete?.displayName) listed.push({ name: x.athlete.displayName, team: t.team?.abbreviation || '', game: e.shortName, start: e.date, status: x.status || x.type?.description || 'injured' });
         }
         const byId = new Map();
         for (const t of d.boxscore?.players || []) {
           for (const s of t.statistics || []) for (const a of s.athletes || []) {
             const v = Object.fromEntries((s.labels || []).map((l, k) => [l, a.stats?.[k]]));
-            const p = byId.get(a.athlete.id) || { name: a.athlete.displayName, team: t.team.abbreviation, game: e.shortName, gameState: st, played: true, links,
+            const p = byId.get(a.athlete.id) || { name: a.athlete.displayName, team: t.team.abbreviation, game: e.shortName, gameState: st, start: e.date, played: true, links,
               stats: { rushYds: 0, recYds: 0, rushRecYds: 0, passYds: 0, rec: 0, rushAtt: 0, passTd: 0, tds: 0, int: 0, tackles: 0, sacks: 0 } };
             const x = p.stats;
             if (s.name === 'passing') { x.passYds = n(v.YDS); x.passTd = n(v.TD); x.int = n(v.INT); }

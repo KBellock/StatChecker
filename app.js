@@ -857,7 +857,7 @@ if (window.SquadCheck && HOOPS.squads && $('squad')) {
         const check = p => (!c || (c.status !== 'match' && c.status !== 'diff') ? null
           : { ok: !gbPlayerDiffs({ players: c.players.filter(d => d.period === 'GAME') }, p.name).length,
             diffs: gbPlayerDiffs({ players: c.players.filter(d => d.period === 'GAME') }, p.name), source: 'official game book' });
-        for (const p of mk.players('GAME')) players.push({ name: p.name, team: p.team, game: e.shortName, gameState: st, played: p.played, reason: p.reason, links, check: check(p),
+        for (const p of mk.players('GAME')) players.push({ name: p.name, team: p.team, game: e.shortName, gameState: st, start: e.date, played: p.played, reason: p.reason, links, check: check(p),
           stats: { pts: p.pts, reb: p.reb, ast: p.ast, fg3: p.fg3, stl: p.stl, blk: p.blk, to: p.to, pr: p.pr, pa: p.pa, ra: p.ra, pra: p.pra, sb: p.sb } });
       });
       return { players, games };

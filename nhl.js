@@ -425,14 +425,14 @@ if (window.SquadCheck && $('squad')) {
         const st = e.status.type.state;
         games.push({ label: e.shortName, state: st });
         for (const t of sums[i].injuries || []) for (const x of t.injuries || []) {
-          if (x.athlete?.displayName) listed.push({ name: x.athlete.displayName, team: t.team?.abbreviation || '', game: e.shortName, status: x.status || x.type?.description || 'injured' });
+          if (x.athlete?.displayName) listed.push({ name: x.athlete.displayName, team: t.team?.abbreviation || '', game: e.shortName, start: e.date, status: x.status || x.type?.description || 'injured' });
         }
         const day = etDateString(new Date(e.date));
         const code = ha => { const a = e.competitions[0].competitors.find(c => c.homeAway === ha)?.team?.abbreviation; return ESPN_TO_NHL[a] || a; };
         const nhlId = nhlIds[`${day}|${code('away')}|${code('home')}`];
         const links = [nhlId ? { label: 'NHL.com box score', url: `${nhlLinks(nhlId, day, code('away'), code('home')).gamecenter}/boxscore` } : { label: 'NHL.com scores', url: `https://www.nhl.com/scores/${day}` },
           { label: 'Game page', url: `${location.pathname}#game=${e.id}` }];
-        for (const p of window.NHLMarkets.compute(sums[i]).players('GAME')) players.push({ name: p.name, team: p.team, game: e.shortName, gameState: st, played: p.played, links,
+        for (const p of window.NHLMarkets.compute(sums[i]).players('GAME')) players.push({ name: p.name, team: p.team, game: e.shortName, gameState: st, start: e.date, played: p.played, links,
           stats: { pts: p.pts, g: p.g, a: p.a, sog: p.sog, att: p.att, hits: p.hits, blk: p.blk, ppp: p.ppp, pim: p.pim } });
       });
       return { players, games, listed };

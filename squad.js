@@ -1,7 +1,7 @@
 // Squad bets: a group of players (from different games, same league) whose combined stat has to reach a line.
 // Each league's page mounts this on its game list with a loader that returns every player in the chosen day's (or week's)
 // games with their full-game stats. Paste the players separated by commas or one per line; the page finds each one, shows their stat lines and the
-// combined total. If any player in the squad didn't play, the wager is void.
+// combined total. A player who didn't play voids the squad, or leaves it live (win = win, loss = void), as settle() explains.
 // Works in the browser (window.SquadCheck); match() and settle() also work in Node for testing.
 (function (root) {
   const SUFFIX = /\b(jr|sr|ii|iii|iv|v)\b\.?/gi;
@@ -58,17 +58,39 @@
   }
 
   // Combined total and the result against a line. ou: 'over' | 'under'.
+  // House rule for a player who doesn't play (voided): if no game of the squad had started yet when the player was
+  // voided, the whole squad is void. If a game of the squad had already started, the bet stays live: a win is paid as a
+  // win, a loss becomes a void. A player who didn't play is taken to be voided when their own game starts, so this
+  // compares each game's start time with the first game of the squad.
+  // Rows with `listed` (not in any box score, on the injury list) count as players who very likely didn't play.
   function settle(rows, statKey, line, ou) {
     const found = rows.filter(r => r.player);
     const total = found.reduce((n, r) => n + (Number(r.player.stats[statKey]) || 0), 0);
-    if (rows.some(r => !r.player && !r.duplicate)) return { total, label: 'Can\'t settle yet', why: 'Not every player was found.' };
-    const dnp = found.filter(r => !r.player.played);
-    if (dnp.length) return { total, label: 'Void', why: `${dnp.map(r => r.player.name).join(', ')} didn't play: the whole squad wager is void.` };
+    if (rows.some(r => !r.player && !r.duplicate && !r.listed)) return { total, label: 'Can\'t settle yet', why: 'Not every player was found.' };
+    const voided = [
+      ...found.filter(r => !r.player.played).map(r => ({ name: r.player.name, start: r.player.start, sure: true })),
+      ...rows.filter(r => !r.player && r.listed).map(r => ({ name: r.listed.name, start: r.listed.start, sure: false })),
+    ];
+    const t = x => (x ? Date.parse(x) : NaN);
+    const starts = [...found.map(r => t(r.player.start)), ...voided.map(v => t(v.start))].filter(x => !Number.isNaN(x));
+    const first = starts.length ? Math.min(...starts) : NaN;
+    const names = list => list.map(v => v.name).join(', ');
+    const likely = voided.some(v => !v.sure) ? ' (very likely)' : '';
+    const unsure = voided.some(v => !v.sure) ? ' Players not in any box score are on ESPN\'s injury list, so they most likely didn\'t play: confirm with the official game report.' : '';
+    // Voided before any game of the squad had started (their game was the first to start, or the time is unknown).
+    const early = voided.filter(v => Number.isNaN(first) || Number.isNaN(t(v.start)) || t(v.start) <= first);
+    if (early.length) {
+      return { total, label: `Void${likely}`, why: `${names(early)} didn't play, and no other game of the squad had started before ${early.length === 1 ? 'that game' : 'those games'}: the whole squad wager is void.${unsure}` };
+    }
     const live = found.filter(r => r.player.gameState !== 'post');
-    if (line == null || Number.isNaN(line)) return { total, label: '', why: '' };
+    const stays = voided.length ? `${names(voided)} didn't play, but another game of the squad had already started, so the bet stays live: a win is paid as a win, a loss is void. If ${voided.length === 1 ? 'that player was' : 'they were'} ruled out before the first game started, the whole squad is void instead.${unsure}` : '';
+    if (line == null || Number.isNaN(line)) return { total, label: voided.length ? `Stays live${likely} (a win is a win, a loss is void)` : '', why: stays };
     const res = total > line ? 'over' : total < line ? 'under' : 'push';
-    if (live.length) return { total, label: `${total} so far`, why: `${live.length} of the games ${live.length === 1 ? 'isn\'t' : 'aren\'t'} finished yet.` };
-    return { total, label: res === 'push' ? 'Push (void)' : res === ou ? 'Win' : 'Loss', why: `Squad total ${total} vs ${ou === 'over' ? 'Over' : 'Under'} ${line}.` };
+    if (live.length) return { total, label: `${total} so far`, why: `${live.length} of the games ${live.length === 1 ? 'isn\'t' : 'aren\'t'} finished yet.${stays ? ` ${stays}` : ''}` };
+    const vs = `Squad total ${total} vs ${ou === 'over' ? 'Over' : 'Under'} ${line}.`;
+    if (res === 'push') return { total, label: 'Push (void)', why: `${vs} ${stays}`.trim() };
+    if (!voided.length) return { total, label: res === ou ? 'Win' : 'Loss', why: vs };
+    return { total, label: res === ou ? `Win${likely}` : `Void${likely} (would have lost)`, why: `${vs} ${stays}` };
   }
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -109,7 +131,8 @@
           Add the team if two players share a name, e.g. <em>Josh Allen BUF</em>.
           <strong>3)</strong> Optionally pick the stat and type the line to get Over/Under. <strong>4)</strong> Press <strong>Check squad</strong>: each player's
           full-game stat line is shown with the combined total at the bottom. If a player played more than one game in the range, pick the game the bet
-          was on from the list in his row. If any player in the squad didn't play, the whole wager is void.</p>
+          was on from the list in his row. If a player didn't play: when no other game of the squad had started yet, the whole wager is void; when another game
+          had already started, the bet stays live (a win is paid as a win, a loss is void).</p>
         <div class="race-form">
           ${byWeek ? `<span class="dim sq-week"></span>` : `<label class="inline">Games from <input type="date" class="sq-from" value="${esc(cfg.defaultDate())}" style="min-width:170px"></label>
             <label class="inline">to <input type="date" class="sq-to" value="${esc(cfg.defaultDate())}" style="min-width:170px"></label>`}
@@ -214,7 +237,7 @@
         }
         const msg = r.duplicate ? `${esc(r.duplicate.name)} is already in this squad (listed twice), so this line isn't counted.` : r.candidates ? `More than one match: ${r.candidates.map(c => `${esc(c.name)} (${esc(c.team)})`).join(', ')}. Add the team, e.g. "${esc(r.query)} ${esc(r.candidates[0].team)}".`
           : r.listed ? `Not in the box score of ${esc(r.listed.game)}. ESPN's injury list has ${esc(r.listed.name)} (${esc(r.listed.team)}) as <strong>${esc(r.listed.status)}</strong>, so he
-              most likely didn't play (wager void). ESPN's list is the current status, so confirm with the official game report.`
+              most likely didn't play (see the result above for whether that voids the squad). ESPN's list is the current status, so confirm with the official game report.`
           : `Not found in any game ${where()}. Check the spelling, and that his team played ${byWeek ? 'this week' : 'on these dates'}${cfg.notFoundNote ? `; ${esc(cfg.notFoundNote)}` : ''}.`;
         return `<tr><th>${esc(r.line)}</th><td colspan="${allCols.length + 2}" class="peak-unsure wrap">${msg}</td></tr>`;
       }).join('');
@@ -223,15 +246,11 @@
       const unpicked = rows.filter(r => r.games && !r.player);
       let s = statKey ? settle(rows.map(r => (r.games && !r.player ? { ...r, duplicate: null } : r)), statKey, lineV, $q('.sq-ou').value) : settle(rows, cfg.stats[0].key, null, 'over');
       if (unpicked.length) s = { ...s, label: 'Can\'t settle yet', why: `Choose the game for ${unpicked.map(r => r.games[0].name).join(', ')}.` };
-      // Everyone else is accounted for, and the missing players are on ESPN's injury list: almost certainly void.
-      const listedOut = rows.filter(r => r.listed && !r.player);
-      if (!unpicked.length && listedOut.length && rows.every(r => r.player || r.listed || r.duplicate)) {
-        s = { ...s, label: 'Void (very likely)', why: `${listedOut.map(r => `${r.listed.name} (${r.listed.status})`).join(', ')} isn't in any box score and is on ESPN's injury list, so he most likely didn't play. Confirm with the official game report.` };
-      }
       const verdict = statKey
-        ? `<p class="${s.label === 'Win' ? 'data-ok' : ''}"><strong>${esc(cfg.stats.find(x => x.key === statKey).label)}: squad total ${s.total}${lineV != null ? ` · ${esc($q('.sq-ou').value === 'over' ? 'Over' : 'Under')} ${lineV}` : ''}
+        ? `<p class="${s.label.startsWith('Win') ? 'data-ok' : ''}"><strong>${esc(cfg.stats.find(x => x.key === statKey).label)}: squad total ${s.total}${lineV != null ? ` · ${esc($q('.sq-ou').value === 'over' ? 'Over' : 'Under')} ${lineV}` : ''}
             → ${esc(s.label || 'no line entered')}</strong> <span class="dim">${esc(s.why)}</span></p>`
-        : (s.label.startsWith('Void') || s.label.startsWith('Can') ? `<p class="status error">${esc(s.label)}: ${esc(s.why)}</p>` : '');
+        : s.label.startsWith('Void') || s.label.startsWith('Can') ? `<p class="status error">${esc(s.label)}: ${esc(s.why)}</p>`
+        : s.label ? `<p><strong>${esc(s.label)}.</strong> <span class="dim">${esc(s.why)}</span></p>` : '';
       const differs = found.filter(r => r.player.check && !r.player.check.ok);
       const diffNote = differs.length ? `<div class="data-warn"><strong>The ${esc(differs[0].player.check.source)} has different numbers for ${differs.map(r => esc(r.player.name)).join(', ')}.</strong>
         The totals here use ESPN's box score; settle on the official numbers (shown under ${differs.length === 1 ? 'that player' : 'each player'}).</div>` : '';

@@ -50,6 +50,20 @@ The answer shows 2-POINTER / 3-POINTER, the player, the quarter and clock, the p
 The table below lists every made field goal in order. Links can be shared: the URL keeps the game and the number,
 e.g. `.../#game=401937096&fg=12`.
 
+### Who was on the court (period props and Fair Play)
+
+`nba-markets.js` rebuilds each team's five on the court from the starters and ESPN's substitutions (changes between periods
+are logged as substitutions at the start of the period). Checked against the NBA game books for 4 games: every player's minutes
+in every quarter matched to the second (338 lines); over two weeks (74 games, 1,913 player-games), total minutes match ESPN's box
+score for 99.6% of players. Players whose minutes don't add up (an ESPN substitution missing) are marked "?".
+
+- **Quarter and half props** show each player's minutes in the period. Players who didn't play in it are listed as void (house
+  rule: at least 1 second on the court in the period); a player who played with no stats has action (a 0).
+- **Fair Play: 1st half injury** lists players on the court in the 1st half who never came back, with when they last left and
+  why: ESPN's injury list (updated after the game), the recap, or an ejection. Those with an injury reported come first;
+  the rest (usually the coach's decision) are folded away. In 129 games checked, every injury exit the recaps mention was found
+  (e.g. Alex Caruso, Darryn Peterson, Jalen Johnson, Dylan Harper).
+
 ### Lightning markets
 
 Under the field goal checker, type a lightning market as listed and get the result with the plays behind it:

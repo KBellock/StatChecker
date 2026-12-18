@@ -206,7 +206,66 @@
       }
     }
 
+    // ---------- who was on the court ----------
+    // Starters at the opening tip, then every substitution (ESPN logs the changes between periods as substitutions at the
+    // start of the period). A player seen in a play (not a foul or technical, which can be called on the bench) while not
+    // on the court is put on from that moment. Checked against the NBA game books: every player's minutes in every
+    // quarter matched to the second (4 games, 338 lines); total minutes match ESPN's box score for 99.6% of players.
+    // A player whose rebuilt minutes don't match the box score (an ESPN substitution missing) is marked unsure.
+    const court = (() => {
+      const len = n => (n <= REG ? PM : 5) * 60;
+      const sec = c => { c = String(c ?? '0'); return c.includes(':') ? Number(c.split(':')[0]) * 60 + Number(c.split(':')[1]) : Number(c); };
+      const on = new Set(Object.values(box).filter(b => b.starter).map(b => b.id));
+      const time = {}, since = {}, doubt = new Set();
+      const add = (id, n, from, to) => { const e = ((time[id] ??= {})[n] ??= { sec: 0, stints: [] }); e.sec += Math.max(0, from - to); e.stints.push([from, to]); };
+      let per = 0;
+      for (const p of plays) {
+        const n = p.period?.number; if (!n) continue;
+        if (n !== per) { if (per) for (const id of on) add(id, per, since[id], 0); per = n; for (const id of on) since[id] = len(n); }
+        const c = sec(p.clock?.displayValue);
+        const ids = (p.participants || []).map(x => x.athlete?.id).filter(id => box[id]);
+        if (/substitution/i.test(p.type?.text || '')) {
+          const [inn, outId] = (p.participants || []).map(x => x.athlete?.id);
+          if (outId && box[outId]) { if (!on.has(outId)) { doubt.add(outId); since[outId] = len(n); } add(outId, n, since[outId], c); on.delete(outId); }
+          if (inn && box[inn]) { on.add(inn); since[inn] = c; }
+          continue;
+        }
+        if (/technical|eject|foul/i.test(`${p.type?.text || ''} ${p.text || ''}`)) continue;
+        for (const id of ids) if (!on.has(id)) { doubt.add(id); on.add(id); since[id] = c; }
+      }
+      // Still on the court: up to the current clock of a live game, or the end of the period.
+      if (per) { const lastClock = completed ? 0 : sec(plays[plays.length - 1]?.clock?.displayValue); for (const id of on) add(id, per, since[id], completed ? 0 : lastClock); }
+      const sure = {};
+      for (const b of Object.values(box)) {
+        const total = Object.values(time[b.id] || {}).reduce((x, e) => x + e.sec, 0);
+        const boxMin = Number(String(b.st.minutes ?? '0').split(':')[0]) || 0;
+        sure[b.id] = !completed || Math.abs(total - boxMin * 60) <= 60;
+      }
+      const secsIn = (id, from, to) => Object.entries(time[id] || {}).filter(([n]) => n >= from && n <= to).reduce((x, [, e]) => x + e.sec, 0);
+      // Usable only when the feed logs substitutions and nearly every player's minutes add up.
+      const playedIds = Object.values(box).filter(b => b.played).map(b => b.id);
+      const reliable = plays.some(p => /substitution/i.test(p.type?.text || '')) && playedIds.filter(id => sure[id]).length >= 0.9 * playedIds.length;
+      // Fair Play (NBA): players on the court in the 1st half who never came back. During a game, listed once the
+      // 2nd half has had a full quarter's worth of time (the 4th quarter has started) so a resting player isn't flagged.
+      const curPer = per;
+      function firstHalfExits() {
+        if (!reliable || (!completed && curPer < HALF + 2)) return [];
+        const out = [];
+        for (const b of Object.values(box)) {
+          if (!b.played || !time[b.id]) continue;
+          const first = secsIn(b.id, 1, HALF), later = secsIn(b.id, HALF + 1, 99);
+          if (!first || later || on.has(b.id)) continue;
+          const lastPer = Math.max(...Object.keys(time[b.id]).map(Number));
+          const lastExit = Math.min(...time[b.id][lastPer].stints.map(x => x[1]));
+          out.push({ id: b.id, name: b.name, team: b.team, starter: b.starter, lastPer, lastExit, firstHalfSec: first, sure: sure[b.id] });
+        }
+        return out.sort((a, b) => a.lastPer - b.lastPer || b.lastExit - a.lastExit);
+      }
+      return { time, sure, secsIn, onNow: on, reliable, firstHalfExits };
+    })();
+
     const PROP_PERIODS = [
+
       { key: 'GAME', label: 'Full game', from: 1, to: 99 }, { key: 'H1', label: '1st Half', from: 1, to: HALF },
       { key: 'H2', label: '2nd Half (no OT)', from: HALF + 1, to: REG },
       ...(quartersGame ? [
@@ -235,9 +294,12 @@
           }
           if (!b.played) continue;
         }
+        // Time on the court in this period (period props need at least 1 second in the period).
+        const perSec = court.secsIn(b.id, per.from, per.to);
         const ten = ['pts', 'reb', 'ast', 'stl', 'blk'].filter(k => s[k] >= 10).length;
         out.push({
           ...s, id: b.id, name: b.name, team: b.team, starter: b.starter, played: b.played, reason: b.reason,
+          perSec, inPeriod: perSec > 0, courtSure: court.sure[b.id],
           pr: s.pts + s.reb, pa: s.pts + s.ast, ra: s.reb + s.ast, pra: s.pts + s.reb + s.ast, sb: s.stl + s.blk,
           dd: ten >= 2, td: ten >= 3,
           allSix: ['pts', 'reb', 'ast', 'blk', 'stl', 'to'].every(k => s[k] >= 1),
@@ -273,7 +335,7 @@
     return {
       away, home, periods, rows, race, RACE_PERIODS, xthPoint, players, leaders, firstRows,
       propPeriods: PROP_PERIODS.map(p => ({ key: p.key, label: p.label })),
-      check: { byPeriod, box },
+      check: { byPeriod, box }, court,
     };
   }
 

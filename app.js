@@ -309,6 +309,7 @@ async function loadPlayByPlay(gameId, firstLoad = false) {
   try {
     const data = await getJson(`${API}/summary?event=${encodeURIComponent(gameId)}`);
     state.recap = data.article?.story || '';
+    state.raw = data;
     const comp = data.header.competitions[0];
     const team = ha => {
       const c = comp.competitors.find(x => x.homeAway === ha);
@@ -387,6 +388,7 @@ async function loadPlayByPlay(gameId, firstLoad = false) {
     }
     renderMarkets(firstLoad);
     renderLightning(firstLoad);
+    renderNbaFairPlay();
   } catch (e) {
     state.made = [];
     renderTable();
@@ -554,19 +556,24 @@ function renderProps() {
   const m = state.mk; if (!m) return;
   const team = $('props-team').value, period = $('props-period').value, game = period === 'GAME';
   const all = m.players(period).filter(p => !team || p.team === team);
-  const played = all.filter(p => p.played), dnp = all.filter(p => !p.played);
+  // Period props need the player on the court in that period (at least 1 second): from the substitutions (nba-markets.js).
+  const useCourt = !game && m.court?.reliable;
+  const played = all.filter(p => p.played && (!useCourt || p.inPeriod || !p.courtSure)), dnp = all.filter(p => !p.played);
+  const satOut = useCourt ? all.filter(p => p.played && !p.inPeriod && p.courtSure) : [];
+  const unsure = useCourt ? played.filter(p => !p.courtSure) : [];
+  const mmss = x => `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, '0')}`;
   const yes = b => (b ? '<strong>Yes</strong>' : '<span class="dim">No</span>');
   const pc = v => (v == null ? DASH : `${v}%`);
   const rows = played.map(p => `<tr>
       <th>${esc(p.name)} <span class="dim">${esc(p.team)}${p.starter && game ? ' · S' : ''}</span></th>
-      ${game ? `<td>${esc(p.min)}</td>` : ''}<td><strong>${p.pts}</strong></td><td>${p.reb}</td><td>${p.ast}</td><td>${p.fg3}</td>
+      ${game ? `<td>${esc(p.min)}</td>` : useCourt ? `<td>${p.courtSure ? mmss(p.perSec) : '<span class="peak-unsure" title="ESPN\'s substitutions for this player don\'t add up to the box score minutes: check the official game book">?</span>'}</td>` : ''}<td><strong>${p.pts}</strong></td><td>${p.reb}</td><td>${p.ast}</td><td>${p.fg3}</td>
       <td>${p.stl}</td><td>${p.blk}</td><td>${p.to}</td>${game ? `<td>${p.pf}</td>` : ''}
       <td>${p.pr}</td><td>${p.pa}</td><td>${p.ra}</td><td>${p.pra}</td><td>${p.sb}</td>
       <td>${p.td ? '<strong>TD</strong>' : p.dd ? '<strong>DD</strong>' : DASH}</td><td>${yes(p.allSix)}</td>
       <td>${p.fgm}/${p.fga} ${p.fga ? `<span class="dim">${pc(p.pct.fg)}</span>` : ''}</td>
       <td>${p.fg3}/${p.tpa} ${p.tpa ? `<span class="dim">${pc(p.pct.fg3)}</span>` : ''}</td>
       <td>${p.ftm}/${p.fta} ${p.fta ? `<span class="dim">${pc(p.pct.ft)}</span>` : ''}</td></tr>`).join('');
-  const head = ['Player', ...(game ? ['MIN'] : []), 'PTS', 'REB', 'AST', '3PM', 'STL', 'BLK', 'TO', ...(game ? ['PF'] : []),
+  const head = ['Player', ...(game || useCourt ? ['MIN'] : []), 'PTS', 'REB', 'AST', '3PM', 'STL', 'BLK', 'TO', ...(game ? ['PF'] : []),
     'P+R', 'P+A', 'R+A', 'P+R+A', 'S+B', 'DD / TD', '1+ all six', 'FG', '3PT', 'FT'];
   const per = m.propPeriods.find(p => p.key === period);
   $('props-body').innerHTML = `
@@ -581,12 +588,72 @@ function renderProps() {
       ['1+ all six', 'at least 1 point, rebound, assist, block, steal and turnover'],
       ['FG', 'field goals made/attempted'], ['3PT', 'three-pointers made/attempted'], ['FT', 'free throws made/attempted (percentages to two decimals)'],
     ])}
-    ${game ? '' : `<p class="dim small">${esc(per.label)} numbers are from the play-by-play; players who didn't record anything in the period aren't listed.</p>`}
+    ${game ? '' : `<p class="dim small">${esc(per.label)} numbers are from the play-by-play.${useCourt ? ` MIN is time on the court in the ${esc(per.label.replace(/\s*\(.*\)/, '').toLowerCase())},
+      from ESPN's substitutions. A player who was on the court for at least 1 second has action even with no stats (a 0 for Overs).` : ''}</p>
+      ${satOut.length ? `<p class="dim small"><strong>Didn't play in the ${esc(per.label.replace(/\s*\(.*\)/, '').toLowerCase())} (props for this period void):</strong> ${satOut.map(p => `${esc(p.name)} (${esc(p.team)})`).join(', ')}</p>` : ''}
+      ${unsure.length ? `<p class="dim small"><span class="peak-unsure">?</span> ${unsure.map(p => esc(p.name)).join(', ')}: ESPN's substitutions don't add up for ${unsure.length === 1 ? 'this player' : 'these players'}, so whether they were on the court in this period isn't certain. Check the official game book (it lists minutes for each quarter).</p>` : ''}
+      ${!game && !useCourt && m.court ? '<p class="dim small">This game\'s feed has no usable substitutions, so it can\'t show who was on the court in the period: players with no stats may not have played in it (props void). Check the official box score.</p>' : ''}`}
     ${game ? `${window.RecapInjuries ? window.RecapInjuries.box(window.RecapInjuries.extract(state.recap), 'ESPN game recap') : ''}` : ''}
     ${dnp.length && game ? `<p class="dim small"><strong>Did not play (props void):</strong> ${dnp.map(p => `${esc(p.name)} (${esc(p.team)}${p.reason ? `, ${esc(p.reason.toLowerCase())}` : ''})`).join(', ')}</p>` : ''}
     <h3>Most … ${game ? '' : `<span class="dim">(${esc(per.label)})</span>`}</h3>
     <table class="mkt-table"><tbody>${m.leaders(period, team).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
     <p class="dim small">${team ? `${esc(team)} players only.` : 'Both teams.'} Ties win for each tied player (Top Points Scorer uses dead heat).</p>`;
+}
+
+// ---------- Fair Play: 1st half injury (NBA) ----------
+// NBA house rule: a player active for the game who leaves during the 1st or 2nd quarter and doesn't return, due to injury,
+// can have full-game props voided (at the sportsbook's discretion; props already decided stand). Players on the court in
+// the 1st half and never again come from the substitutions (nba-markets.js); why they left from ESPN's injury list (updated
+// after the game), the game recap and ejections.
+function renderNbaFairPlay() {
+  const el = $('nba-fairplay');
+  if (!el) return;
+  const m = state.mk, data = state.raw, g = state.game;
+  if (!HOOPS.nbaLinks || !m?.court || g?.state === 'pre') { el.innerHTML = ''; return; }
+  const title = '<h2>Fair Play: 1st half injury</h2>';
+  if (!m.court.reliable) { el.innerHTML = `${title}<p class="dim">This game's feed has no usable substitutions, so it can't tell who left the game. Check the official game book.</p>`; return; }
+  const exits = m.court.firstHalfExits();
+  if (g.state === 'in' && !exits.length && (state.scoring?.slice(-1)[0]?.period || 0) < HOOPS.regPeriods) {
+    el.innerHTML = `${title}<p class="dim">Shown once the 4th quarter has started (until then, a player sitting in the 3rd quarter may still come back).</p>`; return;
+  }
+  const gameDay = g.date || '';
+  const sentences = window.RecapInjuries ? window.RecapInjuries.strip(state.recap).split(/\n+|(?<=[.!?]["”]?)\s+(?=[A-Z"“])/).map(t => t.trim()).filter(t => t.length > 20) : [];
+  const plays = data.plays || [];
+  const clk = x => (x >= 60 ? `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, '0')}` : `0:${String(Math.round(x)).padStart(2, '0')}`);
+  const secOf = c => { c = String(c ?? '0'); return c.includes(':') ? Number(c.split(':')[0]) * 60 + Number(c.split(':')[1]) : Number(c); };
+  const rows = exits.map(x => {
+    const last = x.name.replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/i, '').split(' ').pop();
+    const halftime = (x.lastPer === HOOPS.regPeriods / 2 && x.lastExit === 0) || (x.lastPer === HOOPS.regPeriods / 2 + 1 && x.lastExit === (HOOPS.periodMinutes * 60));
+    const eject = plays.filter(p => (p.participants || []).some(q => q.athlete?.id === x.id) && /eject|flagrant foul type 2/i.test(`${p.type?.text || ''} ${p.text || ''}`)).map(p => `${periodText(p.period.number)} ${p.clock.displayValue}: ${p.text}`);
+    const listed = (data.injuries || []).flatMap(t => t.injuries || []).filter(i => i.athlete?.id === x.id && (!i.date || etDateString(new Date(i.date)) >= gameDay))
+      .map(i => [i.status, [i.details?.type, i.details?.detail].filter(Boolean).join(', ')].filter(Boolean).join(': '));
+    const recap = sentences.filter(t => t.includes(last) && /\bleft\b|injur|hurt|did ?n[o'’]t return|not return|exited|sprain|strain|helped off|went down/i.test(t));
+    const before = plays.filter(p => p.period?.number === x.lastPer && (p.participants || []).some(q => q.athlete?.id === x.id)
+      && secOf(p.clock?.displayValue) >= x.lastExit && secOf(p.clock?.displayValue) <= x.lastExit + 150 && !/substitution/i.test(p.type?.text || '')).map(p => `${p.clock.displayValue} ${p.text}`);
+    return { ...x, halftime, eject, listed, recap, before };
+  });
+  const hurt = rows.filter(r => !r.eject.length && (r.listed.length || r.recap.length));
+  const other = rows.filter(r => !hurt.includes(r));
+  const when = r => (r.halftime ? 'At half time' : `${periodText(r.lastPer)}, ${clk(r.lastExit)} left`);
+  const evidence = r => [
+    ...r.eject.map(t => `<strong>Ejected:</strong> ${esc(t)}`),
+    ...r.listed.map(t => `<strong>ESPN injury list:</strong> ${esc(t)}`),
+    ...r.recap.map(t => `<strong>Recap:</strong> ${esc(t)}`),
+    ...(r.before.length ? [`<span class="dim">His last plays: ${r.before.map(esc).join(' · ')}</span>`] : []),
+  ].join('<br>') || '<span class="dim">No injury reported (most often the coach didn\'t play him again).</span>';
+  const table = list => `<div class="table-wrap-x"><table class="mkt-table props"><thead><tr><th>Player</th><th>Last on the court</th><th>1st half minutes</th><th>Result</th><th>Why he left</th></tr></thead><tbody>
+    ${list.map(r => `<tr><th>${esc(r.name)} <span class="dim">${esc(r.team)}${r.starter ? ' · S' : ''}</span>${r.sure ? '' : ' <span class="peak-unsure" title="ESPN\'s substitutions for this player don\'t add up: check the official game book">?</span>'}</th>
+      <td>${esc(when(r))}</td><td>${clk(r.firstHalfSec)}</td>
+      <td class="wrap">${r.eject.length ? '<span class="dim">Not covered: ejected</span>' : hurt.includes(r) ? `<strong>${g.state === 'post' ? 'Covered' : 'Out so far'}</strong>: left in the 1st half injured and didn't return` : '<span class="dim">Didn\'t return; no injury reported</span>'}</td>
+      <td class="wrap small">${evidence(r)}</td></tr>`).join('')}</tbody></table></div>`;
+  el.innerHTML = `${title}
+    <p class="dim">Players who were on the court in the 1st half and never came back${g.state === 'in' ? ' (so far)' : ''}, from ESPN's substitutions.
+      Covered means an injury is reported: ESPN's injury list (updated after the game) or the game recap.</p>
+    ${hurt.length ? table(hurt) : `<p class="data-ok">✓ No player left the game injured in the 1st half${g.state === 'in' ? ' (so far)' : ''}.</p>`}
+    ${other.length ? `<details><summary class="dim">Didn't return after the 1st half, no injury reported (${other.length}): usually the coach's decision, check if a bet comes up</summary>${table(other)}</details>` : ''}
+    <p class="hint"><strong>House rule (NBA):</strong> full-game props can be voided, at the sportsbook's discretion, for a player who leaves during the
+      1st or 2nd quarter due to injury and doesn't return; props already decided stand. An injury may only be announced after the game, so
+      check again later or the team's report if a player shows "no injury reported".</p>`;
 }
 
 // ---------- routing & events ----------

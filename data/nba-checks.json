@@ -1351,6 +1351,310 @@
   "plays": [],
   "scores": []
  },
+ "401910133": {
+  "date": "2026-12-18",
+  "game": "OKC @ CHA",
+  "book": "https://statsdmz.nba.com/pdfs/20261218/20261218_OKCCHA_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 142,
+   "plays": 109
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910134": {
+  "date": "2026-12-18",
+  "game": "LAC @ MIA",
+  "book": "https://statsdmz.nba.com/pdfs/20261218/20261218_LACMIA_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 162,
+   "plays": 113
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910135": {
+  "date": "2026-12-18",
+  "game": "NY @ WSH",
+  "book": "https://statsdmz.nba.com/pdfs/20261218/20261218_NYKWAS_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 139,
+   "plays": 113
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910136": {
+  "date": "2026-12-18",
+  "game": "UTAH @ BOS",
+  "book": "https://statsdmz.nba.com/pdfs/20261218/20261218_UTABOS_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 148,
+   "plays": 132
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910137": {
+  "date": "2026-12-18",
+  "game": "ORL @ BKN",
+  "book": "https://statsdmz.nba.com/pdfs/20261218/20261218_ORLBKN_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 123,
+   "plays": 103
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910138": {
+  "date": "2026-12-18",
+  "game": "CLE @ DET",
+  "book": "https://statsdmz.nba.com/pdfs/20261218/20261218_CLEDET_book.pdf",
+  "version": 2,
+  "status": "diff",
+  "counts": {
+   "lines": 131,
+   "plays": 119
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "GAME",
+    "player": "Jarrett Allen",
+    "team": "CLE",
+    "stat": "stl",
+    "espn": 2,
+    "book": 1
+   },
+   {
+    "period": "H1",
+    "player": "Jarrett Allen",
+    "team": "CLE",
+    "stat": "stl",
+    "espn": 2,
+    "book": 1
+   },
+   {
+    "period": "Q2",
+    "player": "Jarrett Allen",
+    "team": "CLE",
+    "stat": "stl",
+    "espn": 1,
+    "book": 0
+   }
+  ],
+  "plays": [
+   {
+    "period": "Q3",
+    "team": "DET",
+    "pts": 2,
+    "book": "03:51",
+    "espn": "3:39",
+    "text": "Kevin Huerter makes driving layup"
+   }
+  ],
+  "scores": []
+ },
+ "401910139": {
+  "date": "2026-12-18",
+  "game": "GS @ TOR",
+  "book": "https://statsdmz.nba.com/pdfs/20261218/20261218_GSWTOR_book.pdf",
+  "version": 2,
+  "status": "diff",
+  "counts": {
+   "lines": 138,
+   "plays": 123
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "GAME",
+    "player": "Gary Payton II",
+    "team": "GS",
+    "stat": "blk",
+    "espn": 1,
+    "book": 0
+   },
+   {
+    "period": "H1",
+    "player": "Gary Payton II",
+    "team": "GS",
+    "stat": "blk",
+    "espn": 1,
+    "book": 0
+   },
+   {
+    "period": "Q2",
+    "player": "Gary Payton II",
+    "team": "GS",
+    "stat": "blk",
+    "espn": 1,
+    "book": 0
+   }
+  ],
+  "plays": [],
+  "scores": []
+ },
+ "401910140": {
+  "date": "2026-12-18",
+  "game": "HOU @ MEM",
+  "book": "https://statsdmz.nba.com/pdfs/20261218/20261218_HOUMEM_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 149,
+   "plays": 133
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910141": {
+  "date": "2026-12-18",
+  "game": "PHX @ MIL",
+  "book": "https://statsdmz.nba.com/pdfs/20261218/20261218_PHXMIL_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 132,
+   "plays": 121
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910142": {
+  "date": "2026-12-18",
+  "game": "LAL @ MIN",
+  "book": "https://statsdmz.nba.com/pdfs/20261218/20261218_LALMIN_book.pdf",
+  "version": 2,
+  "status": "diff",
+  "counts": {
+   "lines": 139,
+   "plays": 126
+  },
+  "periods": [],
+  "players": [
+   {
+    "period": "GAME",
+    "player": "Austin Reaves",
+    "team": "LAL",
+    "stat": "reb",
+    "espn": 7,
+    "book": 6
+   },
+   {
+    "period": "GAME",
+    "player": "Austin Reaves",
+    "team": "LAL",
+    "stat": "dreb",
+    "espn": 5,
+    "book": 4
+   },
+   {
+    "period": "GAME",
+    "player": "Luka Doncic",
+    "team": "LAL",
+    "stat": "reb",
+    "espn": 7,
+    "book": 8
+   },
+   {
+    "period": "GAME",
+    "player": "Luka Doncic",
+    "team": "LAL",
+    "stat": "dreb",
+    "espn": 5,
+    "book": 6
+   },
+   {
+    "period": "H1",
+    "player": "Austin Reaves",
+    "team": "LAL",
+    "stat": "reb",
+    "espn": 5,
+    "book": 4
+   },
+   {
+    "period": "H1",
+    "player": "Luka Doncic",
+    "team": "LAL",
+    "stat": "reb",
+    "espn": 5,
+    "book": 6
+   },
+   {
+    "period": "Q1",
+    "player": "Austin Reaves",
+    "team": "LAL",
+    "stat": "reb",
+    "espn": 1,
+    "book": 0
+   },
+   {
+    "period": "Q1",
+    "player": "Luka Doncic",
+    "team": "LAL",
+    "stat": "reb",
+    "espn": 2,
+    "book": 3
+   }
+  ],
+  "plays": [],
+  "scores": []
+ },
+ "401910143": {
+  "date": "2026-12-18",
+  "game": "SAC @ NO",
+  "book": "https://statsdmz.nba.com/pdfs/20261218/20261218_SACNOP_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 142,
+   "plays": 133
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
+ "401910144": {
+  "date": "2026-12-18",
+  "game": "CHI @ SA",
+  "book": "https://statsdmz.nba.com/pdfs/20261218/20261218_CHISAS_book.pdf",
+  "version": 2,
+  "status": "match",
+  "counts": {
+   "lines": 145,
+   "plays": 114
+  },
+  "periods": [],
+  "players": [],
+  "plays": [],
+  "scores": []
+ },
  "401937079": {
   "date": "2026-12-08",
   "game": "BOS @ ATL",
